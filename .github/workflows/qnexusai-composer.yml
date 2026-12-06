@@ -1,0 +1,34 @@
+name: QNexusAi composer browser tests
+
+on:
+  push:
+    branches: [fix/qnexusai-composer]
+    paths:
+      - 'index.html'
+      - 'tests/browser/**'
+      - '.github/workflows/qnexusai-composer.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'tests/browser/**'
+      - '.github/workflows/qnexusai-composer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm init -y && npm install --no-save @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser profiles
+        run: npx playwright test --config=tests/browser/playwright.config.cjs

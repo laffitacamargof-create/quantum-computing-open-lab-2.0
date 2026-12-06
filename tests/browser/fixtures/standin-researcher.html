@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Researcher protocol fixture</title></head><body>
+<div id="meta"></div><button id="btn-return-save" style="display:none">Return &amp; Save</button><button id="btn-return-back" style="display:none">Back</button>
+<script>
+const SESSION={returnTo:null,cellId:null,circuit:null,source:null};
+const build=new URLSearchParams(location.search).get('v')||'';
+function show(){document.getElementById('btn-return-save').style.display=SESSION.returnTo?'':'none';document.getElementById('btn-return-back').style.display=SESSION.returnTo?'':'none';}
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='QUOLAB_RESEARCH_CIRCUIT')return;try{if(!e.data.circuit||!Array.isArray(e.data.circuit.gates))throw Error('no gates');Object.assign(SESSION,{returnTo:e.data.returnTo||null,cellId:e.data.cellId||null,circuit:e.data.circuit,source:e.data.source});window.__received=(window.__received||0)+1;document.getElementById('meta').textContent=e.data.source+':'+e.data.circuit.gates.length+' gates';show();e.source.postMessage({type:'QUOLAB_RESEARCH_LOADED',ok:true},e.origin);}catch(err){e.source.postMessage({type:'QUOLAB_RESEARCH_LOADED',ok:false,error:String(err.message)},e.origin);}});
+document.getElementById('btn-return-save').onclick=()=>parent.postMessage({type:'QUOLAB_RESEARCH_RETURN_SAVE',snapshot:{version:1,circuit:SESSION.circuit,step:2,savedAt:new Date().toISOString(),note:'stand-in'}},location.origin);
+document.getElementById('btn-return-back').onclick=()=>parent.postMessage({type:'QUOLAB_RESEARCH_BACK'},location.origin);
+parent.postMessage({type:'NEXUS_MODULE_BUILD',build,module:'circuit-researcher'},location.origin);parent.postMessage({type:'QUOLAB_RESEARCH_READY'},location.origin);
+</script></body></html>

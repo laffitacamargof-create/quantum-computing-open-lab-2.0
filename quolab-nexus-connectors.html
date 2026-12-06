@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuOLab Nexus — Nexus Connectors</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;500&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#010608;--s:#071220;--s2:#0c1c30;--s3:#112240;--b:#0d2a4a;--b2:#1a3a5c;--bl:#0088ff;--bl2:#00ccff;--cy:#00ffdd;--gr:#00ff88;--gd:#ffd700;--rd:#ff4466;--pu:#bd93f9;--tx:#ddeeff;--mu:#4a7a9b;--mu2:#2a4a6a;--orb:'Orbitron',monospace;--mono:'JetBrains Mono',monospace;--exo:'Exo 2',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--tx);font-family:var(--exo);overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,136,255,.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,136,255,.03)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.8rem;padding:.7rem 1.4rem;background:rgba(3,8,16,.97);border-bottom:1px solid var(--b);backdrop-filter:blur(30px);height:58px}
+.logo{font-family:var(--orb);font-weight:900;letter-spacing:.12em;color:var(--bl2)}
+.mod{font-family:var(--orb);font-size:.62rem;letter-spacing:.2em;color:var(--cy);padding:.2rem .6rem;border:1px solid rgba(0,255,221,.35);border-radius:4px;background:rgba(0,255,221,.06)}
+.sp{flex:1}
+.mem{font-family:var(--orb);font-size:.5rem;color:var(--gr);padding:.25rem .6rem;border:1px solid rgba(0,255,136,.3);border-radius:4px;background:rgba(0,255,136,.07)}
+.tag{font-family:var(--mono);font-size:.62rem;color:var(--mu)}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:1.4rem 1.4rem 4rem}
+.intro{color:var(--mu);font-size:.86rem;margin:.2rem 0 1.4rem;max-width:760px}
+.sec{margin:1.6rem 0 .7rem;display:flex;align-items:center;gap:.7rem}
+.sec h2{font-family:var(--orb);font-size:.72rem;letter-spacing:.16em}
+.sec .n{font-family:var(--mono);font-size:.62rem;color:var(--mu)}
+.sec .line{flex:1;height:1px;background:linear-gradient(90deg,var(--b2),transparent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.9rem}
+/* tarjetas base */
+.card{position:relative;background:var(--s);border:1px solid var(--b);padding:.9rem .95rem;display:flex;flex-direction:column;gap:.55rem;transition:.2s}
+.card:hover{transform:translateY(-2px)}
+.ico{width:34px;height:34px;display:grid;place-items:center;font-size:1.05rem;flex:none}
+.top{display:flex;gap:.65rem;align-items:center}
+.nm{font-weight:600;font-size:.95rem;line-height:1.15}
+.sub{font-family:var(--mono);font-size:.62rem;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.chip{font-family:var(--mono);font-size:.58rem;padding:.12rem .45rem;border-radius:99px;border:1px solid var(--b2);color:var(--mu)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));border:1px solid var(--b2);border-radius:7px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--mu);font-family:var(--orb);font-size:.5rem;letter-spacing:.06em;padding:.45rem .2rem;cursor:pointer}
+.seg button+button{border-left:1px solid var(--b2)}
+.seg button.on{color:#001018;font-weight:700}
+.btn{font-family:var(--orb);font-size:.54rem;letter-spacing:.08em;padding:.5rem .8rem;border-radius:7px;border:1px solid;background:transparent;cursor:pointer;color:inherit}
+.row{display:flex;gap:.45rem;align-items:center}
+.row .sp{flex:1}
+.state{font-family:var(--mono);font-size:.6rem}
+/* API IA: morado, esquinas redondas, brillo suave */
+.ai{border-radius:14px;border-color:rgba(189,147,249,.35);background:linear-gradient(160deg,rgba(189,147,249,.09),var(--s) 60%)}
+.ai:hover{box-shadow:0 0 22px rgba(189,147,249,.18)}
+.ai .ico{border-radius:50%;background:rgba(189,147,249,.14);border:1px solid rgba(189,147,249,.5);color:var(--pu)}
+.ai .seg button.on{background:var(--pu)}
+.ai .chip.k{color:var(--pu);border-color:rgba(189,147,249,.4)}
+/* API externas: dorado, borde izquierdo grueso, formato "ficha" */
+.ext{border-radius:4px;border-left:4px solid var(--gd);border-color:var(--b);background:linear-gradient(90deg,rgba(255,215,0,.07),var(--s) 55%)}
+.ext:hover{box-shadow:0 0 22px rgba(255,215,0,.13)}
+.ext .ico{border-radius:4px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.45);color:var(--gd)}
+.ext .seg button.on{background:var(--gd)}
+.ext .chip.k{color:var(--gd);border-color:rgba(255,215,0,.4)}
+/* conectores locales: cian/verde, esquinas cortadas, circuit lines */
+.loc{--c:14px;border:0;background:linear-gradient(135deg,rgba(0,255,221,.1),var(--s2) 60%);clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));box-shadow:inset 0 0 0 1px rgba(0,255,221,.35)}
+.loc::after{content:'';position:absolute;right:10px;top:10px;width:46px;height:2px;background:linear-gradient(90deg,transparent,var(--cy));opacity:.6}
+.loc .ico{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:rgba(0,255,221,.16);color:var(--cy);width:38px;height:38px}
+.loc .btn.p{background:var(--cy);color:#001018;border-color:var(--cy);font-weight:700}
+.loc .btn.g{border-color:rgba(0,255,221,.45);color:var(--cy)}
+.loc .chip.k{color:var(--cy);border-color:rgba(0,255,221,.4)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:.35rem;background:var(--mu2)}
+.dot.on{background:var(--gr);box-shadow:0 0 8px var(--gr)}.dot.wait{background:var(--gd)}
+.bar{height:3px;background:var(--b);border-radius:3px;overflow:hidden;display:none}.bar i{display:block;height:100%;width:0;background:var(--cy);transition:width .15s}
+/* "+" card */
+.add{min-height:150px;border:1.5px dashed rgba(0,204,255,.38);background:transparent;border-radius:14px;display:grid;place-items:center;cursor:pointer;color:var(--bl2);padding:0}
+.add:hover{background:rgba(0,204,255,.05);border-color:var(--bl2);transform:none}
+.add .plus{width:54px;height:54px;border:1.5px solid currentColor;border-radius:9px;display:grid;place-items:center;font-size:1.8rem;font-weight:300;line-height:1}
+.add small{display:block;margin-top:.55rem;font-family:var(--orb);font-size:.52rem;letter-spacing:.12em;color:var(--mu);text-align:center}
+.addwrap{display:flex;flex-direction:column;align-items:center}
+/* creation window */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(1,6,8,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1rem}
+.ov.show{display:flex}
+.win{width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--s);border:1px solid var(--b2);border-radius:12px;box-shadow:0 20px 70px rgba(0,0,0,.6)}
+.wh{display:flex;align-items:center;gap:.7rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--b)}
+.wh h3{font-family:var(--orb);font-size:.7rem;letter-spacing:.16em}
+.x{background:none;border:0;color:var(--mu);font-size:1.3rem;cursor:pointer}
+.create-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin-top:1.4rem}
+.create-action{min-height:92px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.35rem;text-align:left;padding:1rem;border:1px solid var(--b2);border-radius:9px;background:var(--s);color:var(--tx);cursor:pointer}
+.create-action strong{font-family:var(--orb);font-size:.62rem;letter-spacing:.08em}
+.create-action small{font-size:.68rem;color:var(--mu);line-height:1.4}
+.create-action.ai-action{border-top:3px solid var(--pu)}
+.create-action.ext-action{border-top:3px solid var(--gd)}
+.create-action.loc-action{border-top:3px solid var(--cy)}
+.create-action:hover{background:var(--s2);border-color:var(--bl2)}
+@media(max-width:620px){.create-actions{grid-template-columns:1fr}.create-action{min-height:68px}}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--b)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);font-family:var(--orb);font-size:.58rem;letter-spacing:.08em;padding:.8rem .3rem;cursor:pointer}
+.tab.on[data-t=ai]{color:var(--pu);border-color:var(--pu);background:rgba(189,147,249,.06)}
+.tab.on[data-t=ext]{color:var(--gd);border-color:var(--gd);background:rgba(255,215,0,.05)}
+.tab.on[data-t=loc]{color:var(--cy);border-color:var(--cy);background:rgba(0,255,221,.05)}
+.pane{display:none;padding:1.1rem;gap:.8rem;flex-direction:column}.pane.show{display:flex}
+label{font-family:var(--orb);font-size:.5rem;letter-spacing:.12em;color:var(--mu);display:block;margin-bottom:.3rem}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--b2);border-radius:7px;color:var(--tx);font-family:var(--mono);font-size:.74rem;padding:.55rem .65rem}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--bl2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.note{font-size:.76rem;color:var(--mu);border-left:2px solid var(--b2);padding-left:.7rem}
+.wf{padding:.8rem 1.1rem;border-top:1px solid var(--b);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.tools{display:flex;flex-wrap:wrap;gap:.4rem}.tl{font-family:var(--mono);font-size:.64rem;padding:.3rem .6rem;border-radius:99px;border:1px solid var(--b2);background:transparent;color:var(--mu);cursor:pointer}.tl.on{color:var(--tx);border-color:var(--bl2);background:rgba(0,204,255,.1)}
+.detect{border:1px solid var(--b2);border-radius:8px;padding:.6rem .7rem;background:rgba(0,255,221,.03);display:flex;flex-direction:column;gap:.4rem}.detect .ln{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;font-family:var(--mono);font-size:.64rem}.detect .tn{color:var(--cy);min-width:84px}.vmsg{font-family:var(--mono);font-size:.64rem}.vmsg.ok{color:var(--gr)}.vmsg.bad{color:var(--rd)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.tl2{font-family:var(--mono);font-size:.58rem;color:var(--mu)}.tl2 b{color:var(--cy);font-weight:500}
+.perm{display:flex;flex-wrap:wrap;gap:.45rem}
+.perm label{display:flex;align-items:center;gap:.35rem;margin:0;font-family:var(--mono);font-size:.64rem;letter-spacing:0;color:var(--tx);border:1px solid var(--b2);border-radius:6px;padding:.3rem .55rem;cursor:pointer}
+.perm input{width:auto}
+.stabs{display:flex;gap:.4rem;border-bottom:1px solid var(--b2)}.stab{background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);font-family:var(--orb);font-size:.52rem;letter-spacing:.1em;padding:.6rem .8rem;cursor:pointer}.stab.on{color:var(--cy);border-color:var(--cy)}.spane{display:none;flex-direction:column;gap:.6rem}.spane.show{display:flex}.spane textarea{min-height:190px;font-size:.72rem}
+@media(max-width:700px){main{padding:1rem 1rem 3rem}.two{grid-template-columns:1fr}header{padding:.6rem 1rem}.tag{display:none}}
+.tool-picker{display:flex;flex-wrap:wrap;gap:.35rem;margin:.55rem 0}.ai .seg{grid-template-columns:repeat(2,1fr)}.ai .seg button.on[data-v="always"]{background:var(--pu)}.ai .seg button.on[data-v="off"]{background:var(--rd);color:#fff}.tool-picker button{border:1px solid var(--b2);background:transparent;color:var(--mu);border-radius:99px;padding:.28rem .55rem;font:.58rem var(--mono);cursor:pointer}.tool-picker button.on{border-color:var(--cy);color:var(--cy);background:rgba(0,255,221,.08)}
+</style>
+<script>window.window.window.NEXUS_MODULE_BUILD = '20261205-circuit-source-hidden-1';</script>
+<script>document.write('<script defer src="quolab-nexus-keyboard.js?v='+encodeURIComponent(window.NEXUS_MODULE_BUILD || new URLSearchParams(location.search).get('v') || 'dev')+'"><\/script>');</script>
+<script>
+/* NEXUS_BUILD_SYNC: every embedded tool reports its shell build before initialization. */
+(function nexusBuildHandshake(){
+  const host = window.parent !== window ? window.parent : window.opener;
+  if (!host) return;
+  const params = new URLSearchParams(location.search);
+  const build = params.get('v') || window.NEXUS_MODULE_BUILD || '';
+  const module = location.pathname.split('/').pop() || 'quolab-module';
+  try { host.postMessage({ type:'NEXUS_MODULE_BUILD', build, module }, location.origin); } catch (_) {}
+  window.addEventListener('message', function onNexusBuildMessage(event) {
+    if (event.source !== host || event.origin !== location.origin) return;
+    const data = event.data || {};
+    if (data.type === 'NEXUS_BUILD_OK') {
+      window.removeEventListener('message', onNexusBuildMessage);
+    } else if (data.type === 'NEXUS_BUILD_MISMATCH') {
+      const url = new URL(location.href);
+      url.searchParams.set('v', String(data.build || build));
+      url.searchParams.set('cb', String(Date.now()));
+      location.replace(url.href);
+    }
+  });
+})();
+</script>
+</head>
+<body>
+<header>
+  <div class="logo">NEXUS</div><div class="mod">CONNECTORS</div>
+  <div class="sp"></div>
+  <button class="btn" id="bBridge">BRIDGE · OFFLINE</button><div class="tag">USER CONNECTOR REPOSITORY</div>
+  <div class="mem" id="memBadge">● 0 CONNECTIONS REMEMBERED</div>
+</header>
+<main>
+  <p class="intro">Manage AI, hardware, storage APIs and local connectors. Only one AI API can be active for QNexusAi, and only one external API can be assigned to each tool outside Quantum Puzzle. Different connector types can coexist; Quantum Puzzle keeps its own multi-connector routing. Secrets remain encrypted in this browser vault.</p>
+  <section id="routeWarnings" aria-live="polite" style="display:none;margin:1rem 0;padding:.9rem 1rem;border:1px solid rgba(255,68,102,.45);background:rgba(255,68,102,.06);border-radius:9px">
+    <strong style="display:block;color:var(--rd);font-family:var(--orb);font-size:.62rem;letter-spacing:.1em;margin-bottom:.55rem">NEXUS ROUTING NEEDS ATTENTION</strong>
+    <div id="routeWarningsList" style="display:grid;gap:.65rem"></div>
+  </section>
+
+  <div class="sec"><h2 style="color:var(--pu)">◉ API · AI</h2><span class="n" id="n-ai">0</span><span class="line"></span></div>
+  <div class="grid" id="g-ai"></div>
+
+  <div class="sec"><h2 style="color:var(--gd)">▣ API · EXTERNAL</h2><span class="n" id="n-ext">0</span><span class="line"></span></div>
+  <div class="grid" id="g-ext"></div>
+
+  <div class="sec"><h2 style="color:var(--cy)">⬢ LOCAL CONNECTORS</h2><span class="n" id="n-loc">0</span><span class="line"></span></div>
+  <div class="grid" id="g-loc"></div><div class="sec"><h2 style="color:var(--cy)">⬡ COMMUNITY CONNECTORS</h2><span class="n" id="n-com">0</span><span class="line"></span><button class="btn" id="bPending" style="display:none">PENDING APPROVAL</button></div><p class="intro" id="comNote">No bundled connectors. Community connectors appear only after founder approval.</p><div class="grid" id="g-com"></div>
+
+
+  <div class="create-actions" aria-label="Create a connector type">
+    <button class="create-action ai-action" id="bAddAI" type="button"><strong>◉ CREATE AI API</strong><small>Provider, model and API key. No interface or local code.</small></button>
+    <button class="create-action ext-action" id="bAddExt" type="button"><strong>▣ CREATE EXTERNAL API</strong><small>Service URL, authentication and permissions. No interface or local code.</small></button>
+    <button class="create-action loc-action" id="bAddLoc" type="button"><strong>⬢ CREATE LOCAL CONNECTOR</strong><small>Custom interface, web logic and local Python package.</small></button>
+  </div>
+</main>
+
+<div class="ov" id="ov">
+ <div class="win" role="dialog" aria-label="Create connector">
+  <div class="wh"><h3>NEW CONNECTOR</h3><div style="flex:1"></div><button class="x" id="bX">×</button></div>
+  <div class="tabs">
+    <button class="tab on" data-t="ai">◉ API · AI</button>
+    <button class="tab" data-t="ext">▣ API · EXTERNAL</button>
+    <button class="tab" data-t="loc">⬢ LOCAL CONNECTOR</button>
+  </div>
+
+  <div class="pane show" id="p-ai">
+    <p class="note">You only need a key. Give it a name and choose how it is used.</p>
+    <div class="two"><div><label>CONNECTOR NAME</label><input id="ai-name" placeholder="My assistant"></div>
+      <div><label>PROVIDER</label><select id="ai-provider"><option value="deepseek">DeepSeek</option><option value="groq">Groq</option><option value="cerebras">Cerebras</option><option value="mistral">Mistral</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="other">Other (compatible URL)</option></select></div></div>
+    <div><label>MODEL</label><input id="ai-model" placeholder="Provider default model"></div><div><label>COMPATIBLE API URL (Other only)</label><input id="ai-url" placeholder="https://api.provider.com/v1/chat/completions"></div><div><label>API KEY / ACCESS TOKEN</label><input id="ai-key" type="password" autocomplete="new-password" placeholder="Encrypted before saving"><small class="note" id="ai-key-help">For hosted AI providers, enter that provider’s API key.</small></div>
+    
+    <div><label>USAGE</label><div class="seg" data-u><button class="on" data-v="always">ALWAYS</button><button data-v="off">OFF</button></div></div>
+  </div>
+
+  <div class="pane" id="p-ext">
+    <p class="note">Services you subscribe to: cloud quantum hardware, remote classical hardware or other APIs. Hugging Face Spaces used as CPU engines belong here as Remote classical hardware (CPU). Their access tokens are stored encrypted on this device.</p>
+    <div class="two"><div><label>CONNECTOR NAME</label><input id="ext-name" placeholder="My API connection"></div>
+      <div><label>CATEGORY</label><select id="ext-category"><option value="quantum">Quantum hardware (QPU, cloud)</option><option value="classical">Remote classical hardware (CPU)</option><option value="storage">Storage (GitHub, Google Drive, other cloud)</option></select></div></div>
+    <div><label for="ext-url">BASE URL (HTTPS SERVICE ADDRESS)</label><button class="btn" type="button" id="bHFCPUPreset">USE HUGGING FACE CPU PRESET</button><input id="ext-url" type="url" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="url" placeholder="https://api.provider.com/v1" aria-describedby="ext-url-help"><small class="note" id="ext-url-help">Enter the full service address, not its name or API key. Example: https://api.provider.com/v1. A domain entered without https:// will be normalized automatically.</small></div><div><label>TRANSPORT</label><select id="ext-via"><option value="auto">Direct, bridge fallback for safe reads</option><option value="bridge">Always through local bridge</option></select></div>
+    <div class="two"><div><label>AUTHENTICATION</label><select id="ext-auth"><option value="apikey">API key</option><option value="bearer">Bearer token</option><option value="basic">Username and password</option></select></div>
+      <div id="ext-secret-wrap"><label id="ext-secret-label">API KEY</label><input id="ext-secret" type="password" autocomplete="new-password" placeholder="API key"></div></div>
+        <div class="two" id="ext-basic-wrap" hidden><div><label>USERNAME / ACCOUNT</label><input id="ext-user" autocomplete="username" placeholder="Account or username"></div><div><label>PASSWORD</label><input id="ext-pass" type="password" autocomplete="current-password" placeholder="Password"></div></div>
+        
+    <p class="note">Save the API first. Assign it to a tool later using the selector on its connector card.</p>
+    <div><label>USAGE</label><div class="seg" data-u><button>ONCE</button><button class="on">ALWAYS</button><button>OFF</button></div></div>
+  </div>
+
+  <div class="pane" id="p-loc">
+    <p class="note">Connector studio: build the interface, the web logic and the local logic. A connector can serve one or several tools. Permissions are declared in the code, per tool, and can never overlap between tools.</p><p class="note" style="border-left-color:var(--rd);color:var(--tx)"><strong>PRIVATE CODE TRUST WARNING:</strong> private connector code runs with the permissions of the local bridge process. It can access this computer and its files. Install only code you wrote or fully trust. Community connectors require Linux bubblewrap isolation and fail closed when it is unavailable; private connectors remain fully trusted code.</p>
+    <div class="two"><div><label>NAME</label><input id="loc-name" placeholder="My local connector"></div><div><label>VERSION</label><input id="loc-version" value="0.1.0"></div></div><div><label>DESCRIPTION</label><input id="loc-desc" placeholder="What does this connector do?"></div>
+    <div><label>DETECTED FROM CODE (TOOLS AND THEIR PERMISSIONS)</label><div class="detect" id="detect"></div><div class="vmsg" id="vmsg"></div></div>
+    <div class="stabs"><button class="stab on" data-s="ui">① INTERFACE</button><button class="stab" data-s="web">② WEB LOGIC</button><button class="stab" data-s="py">③ LOCAL LOGIC</button></div>
+    <div class="spane show" id="s-ui"><p class="note">What the user sees inside Nexus (HTML / CSS).</p><textarea id="loc-ui" spellcheck="false" placeholder="Connector HTML interface"></textarea></div>
+    <div class="spane" id="s-web"><p class="note">How the interface talks to Nexus and to the local package (JavaScript).</p><textarea id="loc-web" spellcheck="false" placeholder="Connector JavaScript logic"></textarea></div>
+    <div class="spane" id="s-py"><p class="note">The Python package that runs in the local bridge. Each <code>@connector.tool</code> declares one tool and the only permissions it gets.</p><textarea spellcheck="false" id="pyCode" placeholder="Python connector code with @connector.tool declarations"></textarea></div>
+  </div>
+  <div class="wf"><span class="tag" id="wnote">Secrets are encrypted in the local Vault before persistence.</span><div style="flex:1"></div>
+    <button class="btn" style="border-color:var(--b2);color:var(--mu)" id="bC">CANCEL</button>
+    <button class="btn" id="bS" style="border-color:var(--pu);color:var(--pu)">SAVE CONNECTOR</button></div>
+ </div>
+</div>
+
+<div class="ov" id="bridgeOv"><div class="win" style="max-width:520px"><div class="wh"><h3>LOCAL BRIDGE PAIRING</h3><div style="flex:1"></div><button class="x" id="bridgeX">×</button></div><div class="pane show"><p class="note">The bridge listens only on 127.0.0.1. Start it on the computer that owns the local connector, then enter its pairing code.</p><label>BRIDGE URL</label><input id="brUrl" value="http://127.0.0.1:8765"><label>PAIRING CODE</label><input id="brTok" type="password" autocomplete="off"><div class="wf"><button class="btn" id="brGo">PAIR BRIDGE</button><button class="btn" id="brClose">CLOSE</button></div></div></div></div><div class="ov" id="pendingOv"><div class="win"><div class="wh"><h3>CONNECTOR APPROVAL QUEUE</h3><div style="flex:1"></div><button class="x" id="pendingX">×</button></div><div class="pane show"><div id="pendList"></div></div></div></div><div id="toast" style="position:fixed;right:1rem;bottom:1rem;z-index:100;color:var(--tx);background:var(--s2);border:1px solid var(--b2);padding:.7rem 1rem;border-radius:8px;display:none;max-width:min(420px,90vw);font-family:var(--mono);font-size:.68rem">
+</div>
+<script>
+document.write('<script src="quolab-nexus-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-connectors-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-tool-connector.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+</script>
+<script>
+(function(){
+'use strict';
+const NC=window.QuOLabNexusConnectors,$=id=>document.getElementById(id),S=NC.Store,P=NC.PROVIDERS;
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={open_lab:'Quantum Open Lab',notebook:'Quantum Notebook',apps:'Quantum Puzzle',app_studio:'Quantum App Studio',chat:'QNexusAi'};
+let user=null,bridge={state:'offline'},published=[],pending=[],dbState='checking',editing=null,timer=null;
+function toast(msg,bad){const t=$('toast');t.textContent=msg;t.style.display='block';t.style.borderColor=bad?'var(--rd)':'var(--cy)';clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',bad?6000:3200);}
+function fail(e){toast(e.message||String(e),true);}
+function founderKey(){return window.QuOLabNexusCore.getFounderKey();}
+function author(){return user&&(user.name||user.username||user.id)||'anonymous';}
+function host(u){try{return new URL(u).host;}catch(_){return u||'';}}
+function isPrivateConnectorHost(host){
+ const h=String(host||'').toLowerCase().replace(/\.$/,'');
+ if(!h||h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local'))return true;
+ const ip4=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+ if(ip4){
+  const a=ip4.slice(1).map(Number);if(a.some(n=>n>255))return true;
+  return a[0]===0||a[0]===10||a[0]===127||a[0]>=224||
+   a[0]===100&&a[1]>=64&&a[1]<=127||
+   a[0]===169&&a[1]===254||a[0]===172&&a[1]>=16&&a[1]<=31||
+   a[0]===192&&a[1]===168||a[0]===192&&a[1]===0&&a[2]===0||
+   a[0]===192&&a[1]===0&&a[2]===2||a[0]===198&&(a[1]===18||a[1]===19||a[1]===51&&a[2]===100)||
+   a[0]===203&&a[1]===0&&a[2]===113;
+ }
+ if(h.startsWith('[')&&h.endsWith(']')){
+  const ip=h.slice(1,-1);if(ip==='::'||ip==='::1')return true;
+  const halves=ip.split('::');if(halves.length>2)return true;
+  const left=halves[0]?halves[0].split(':'):[],right=halves.length===2&&halves[1]?halves[1].split(':'):[];
+  const fill=8-left.length-right.length;if(fill<0||halves.length===1&&fill!==0)return true;
+  const groups=left.concat(Array(fill).fill('0'),right);if(groups.length!==8)return true;
+  let value=0n;for(const g of groups){if(!/^[0-9a-f]{1,4}$/i.test(g))return true;value=(value<<16n)|BigInt('0x'+g);}
+  const first=Number((value>>112n)&65535n);
+  if((first&0xfe00)===0xfc00||(first&0xffc0)===0xfe80||(first&0xff00)===0xff00)return true;
+  if((value>>32n)===65535n)return true;
+  return false;
+ }
+ return h.indexOf('.')<0;
+}
+function normalizeExternalBaseUrl(value){
+ let raw=String(value||'').trim();if(raw&&!/^https?:\/\//i.test(raw))raw='https://'+raw;
+ let parsed;try{parsed=new URL(raw);}catch(_){throw Error('Enter a complete service URL, e.g. https://api.provider.com/v1.');}
+ const h=parsed.hostname.toLowerCase();
+ if(parsed.protocol!=='https:'||!h||parsed.username||parsed.password||parsed.search||parsed.hash)
+  throw Error('Use an HTTPS URL without embedded credentials, query or fragment.');
+ if(isPrivateConnectorHost(h))throw Error('Private, reserved, loopback and link-local addresses are blocked.');
+ return parsed.href.replace(/\/$/,'');
+}
+function normalizeExclusiveState(){const all=S.all();const ai=all.filter(r=>r.kind==='ai').sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));let keptAI=false;ai.forEach(r=>{if(!Array.isArray(r.tools)||r.tools.length!==1||r.tools[0]!=='chat')S.patch(r.id,x=>{x.tools=['chat'];});if(r.usage!=='off'){if(keptAI)S.patch(r.id,x=>{x.usage='off';});else keptAI=true;}});all.filter(r=>r.kind==='ext'||r.kind==='loc').forEach(r=>{const next=Array.from(new Set((r.tools||[]).filter(tool=>tool!=='chat'&&Object.prototype.hasOwnProperty.call(names,tool))));if(next.length!==(r.tools||[]).length)S.patch(r.id,x=>{x.tools=next;});});all.filter(r=>r.kind==='ext'&&r.ext&&r.ext.category==='other').forEach(r=>S.patch(r.id,x=>{x.tools=[];x.usage='off';}));all.filter(r=>r.kind==='ext'&&r.ext&&r.ext.category!=='other').forEach(r=>(r.tools||[]).slice().forEach(tool=>{const kind=({classical:'cpu',quantum:'qpu',storage:'storage'})[r.ext.category],mod=({open_lab:'architect',notebook:'architect-pro',apps:'quantum-puzzle',app_studio:'quantum-app-studio'})[tool];if(!kind||!mod)return;const v=NC.Assignments.get(mod,kind),ids=v==='founder'?[]:(Array.isArray(v)?v:[v]),max=NC.SLOT_RULES[tool]&&NC.SLOT_RULES[tool][kind];if(ids.includes(r.id))return;if(ids.length<(max===undefined?0:max)){try{NC.Assignments.bind(r.id,tool,kind);}catch(_){}}else{S.patch(r.id,x=>{x.tools=(x.tools||[]).filter(t=>t!==tool);if(!x.tools.length)x.usage='off';});toast('A legacy connector exceeded a slot limit; the oldest assignment was kept.',true);}}));}
+function validToolsFor(r){const c=r.ext&&r.ext.category;return Object.keys(names).filter(k=>k!=='chat'&&(c==='classical'?true:c==='quantum'?['open_lab','notebook','apps','app_studio'].includes(k):c==='storage'?['open_lab','notebook','app_studio'].includes(k):false));}
+function toolPicker(r){return '<div class="tool-picker" aria-label="Select connected tools">'+validToolsFor(r).map(k=>'<button type="button" data-card-tool="'+k+'" class="'+((r.tools||[]).includes(k)?'on':'')+'" aria-pressed="'+((r.tools||[]).includes(k))+'">'+esc(names[k])+'</button>').join('')+'</div>';}
+function setCardTool(id,tool,enabled){const current=S.get(id);if(!current||current.kind!=='ext'||tool==='chat')return;const records=S.all(),assignments=NC.Assignments.all();try{if(enabled){if(tool!=='apps')records.filter(r=>r.id!==id&&r.kind==='ext'&&r.ext&&current.ext&&r.ext.category===current.ext.category&&(r.tools||[]).includes(tool)).forEach(other=>NC.Assignments.unbind(other.id,tool));if(current.usage==='off')S.patch(id,r=>{r.usage='always';});NC.Assignments.bind(id,tool,({classical:'cpu',quantum:'qpu',storage:'storage'})[current.ext.category]);}else NC.Assignments.unbind(id,tool);render();toast(enabled?'Connector assigned to '+names[tool]+'.':'Connector removed from '+names[tool]+'.');}catch(e){records.forEach(r=>S.upsert(r));Object.entries(assignments||{}).forEach(([mod,slots])=>Object.entries(slots||{}).forEach(([kind,value])=>{try{NC.Assignments.set(mod,kind,value);}catch(_){}}));fail(e);render();}}
+function useValue(p){const b=document.querySelector('#'+p+' [data-u] .on');return b?(b.dataset.v||['once','always','off'][Array.from(b.parentElement.children).indexOf(b)]):'always';}
+function useSet(p,v){document.querySelectorAll('#'+p+' [data-u] button').forEach((b,i)=>b.classList.toggle('on',['once','always','off'][i]===v));}
+function useBar(r,showOff){const connected=Array.isArray(r.tools)&&r.tools.length>0;const states=showOff?['always','off']:(connected?['once','always']:['once','always','off']);return '<div class="seg" data-id="'+esc(r.id)+'" data-kind="'+esc(r.kind)+'">'+states.map(v=>'<button type="button" data-v="'+v+'" aria-pressed="'+(r.usage===v)+'" class="'+(r.usage===v?'on':'')+'">'+(showOff?(v==='always'?'ON':'OFF'):v.toUpperCase())+'</button>').join('')+'</div>'; }
+function perm(p){return Object.keys(p||{}).map(k=>'<div class="tl2"><b>'+esc(names[k]||k)+'</b> → '+esc((p[k]||[]).join(', '))+'</div>').join('');}
+function render(){
+const all=S.all(),ai=all.filter(x=>x.kind==='ai'),ex=all.filter(x=>x.kind==='ext'),lc=all.filter(x=>x.kind==='loc');
+ $('g-ai').innerHTML=ai.map(r=>{const p=P[r.ai.provider]||P.other;return '<div class="card ai" data-id="'+esc(r.id)+'"><div class="row"><div class="sp"></div><button class="btn" data-a="test">TEST</button><button class="btn" data-a="edit">EDIT</button><button class="btn" data-a="del">DELETE</button></div><div class="top"><div class="ico">✦</div><div><div class="nm">'+esc(r.name)+'</div><div class="sub">'+esc(p.label)+' · '+esc(r.ai.model||p.model||'provider default')+'</div></div></div><div class="chips"><span class="chip k">🔑 '+esc(r.secrets&&r.secrets.apiKey&&r.secrets.apiKey.hint||'VAULT')+'</span><span class="chip">ENCRYPTED</span></div><div class="tl2">CONNECTED EXCLUSIVELY TO · QNexusAi</div>'+useBar(r,true)+'</div>';}).join('')||'<div class="note">No AI connectors yet. Founder AI remains the default.</div>';
+ $('g-ext').innerHTML=ex.map(r=>{const c={quantum:['Quantum · cloud','⚛'],classical:['Classical · remote','▦'],storage:['Storage · cloud','▤'],other:['Other service','☁']}[r.ext.category]||['External API','☁'];return '<div class="card ext" data-id="'+esc(r.id)+'"><div class="row"><div class="sp"></div><button class="btn" data-a="test">TEST</button><button class="btn" data-a="edit">EDIT</button><button class="btn" data-a="del">DELETE</button></div><div class="top"><div class="ico">'+c[1]+'</div><div><div class="nm">'+esc(r.name)+'</div><div class="sub">'+esc(c[0])+' · '+esc(host(r.ext.baseUrl))+'</div></div></div><div class="chips"><span class="chip k">'+esc(r.ext.auth)+'</span><span class="chip">ENCRYPTED</span></div><div class="tl2">CONNECTED TOOLS · SELECT ON THIS CARD</div>'+toolPicker(r)+useBar(r)+'</div>';}).join('')||'<div class="note">No external APIs connected yet.</div>';
+ $('g-loc').innerHTML=lc.map(r=>{const l=r.loc||{};return '<div class="card loc" data-id="'+esc(r.id)+'"><div class="row"><div class="sp"></div><button class="btn" data-a="edit">EDIT</button><button class="btn" data-a="del">DELETE</button></div><div class="top"><div class="ico">⬡</div><div><div class="nm">'+esc(r.name)+'</div><div class="sub">'+esc(l.description||'Local connector')+'</div></div></div><div class="chips"><span class="chip">v'+esc(l.version||'0.1.0')+'</span><span class="chip">'+(l.share==='pending'?'PENDING':l.share==='published'?'SHARED':l.share==='rejected'?'REJECTED':'PRIVATE')+'</span></div>'+perm(l.perms)+'<div class="tl2">CONNECTED TOOLS · SELECT ON THIS CARD</div>'+toolPicker(r)+'<div class="state"><span class="dot '+(l.installed?'on':'')+'"></span><span class="st">'+(l.installed?'Installed':'Not installed')+'</span></div><div class="bar"><i></i></div><div class="row">'+(l.installed?'<button class="btn g" data-a="open">OPEN</button>':'<button class="btn p" data-a="install">INSTALL</button>')+(l.share!=='pending'&&l.share!=='published'?'<button class="btn g" data-a="share">SHARE</button>':'')+(l.installed?'<button class="btn g" data-a="uninstall">REMOVE</button>':'')+'</div></div>';}).join('')||'<div class="note">No local connectors created or installed. None are bundled.</div>';
+ $('n-ai').textContent=ai.length;$('n-ext').textContent=ex.length;$('n-loc').textContent=lc.length;$('memBadge').textContent='● '+all.length+' CONNECTION'+(all.length===1?'':'S')+' REMEMBERED';renderCommunity();
+}
+function renderCommunity(){const mine=S.all().filter(x=>x.kind==='loc');$('n-com').textContent=published.length;$('comNote').textContent=dbState==='ok'?'Community database online':dbState==='missing'?'Community database needs the Nexus schema':'Community database unavailable; local connectors still work';$('g-com').innerHTML=published.map(it=>{const r=mine.find(x=>x.loc&&x.loc.catalogId===it.id);return '<div class="card loc" data-community="'+esc(it.id)+'"><div class="top"><div class="ico">⬡</div><div><div class="nm">'+esc(it.name)+'</div><div class="sub">'+esc(it.description||'')+'</div></div></div><div class="chips"><span class="chip">v'+esc(it.version)+'</span><span class="chip">FOUNDER APPROVED</span></div>'+perm(it.perms)+'<div class="row"><button class="btn p" data-a="install-community">'+(r&&r.loc.installed?'INSTALLED':'INSTALL')+'</button></div></div>';}).join('')||'<div class="note">No community connectors have been approved.</div>';}
+function resetForm(){['ai-name','ai-model','ai-url','ai-key','ext-name','ext-url','ext-secret','ext-user','ext-pass','loc-name','loc-desc','loc-ui','loc-web','pyCode'].forEach(id=>{if($(id))$(id).value='';});$('ext-category').value='quantum';$('loc-version').value='0.1.0';$('ext-auth').value='apikey';$('ext-via').value='auto';$('ext-secret').placeholder='•••• (sin cambios)';$('ai-key').placeholder='•••• (sin cambios)';syncExternalAuth();useSet('p-ai','always');useSet('p-ext','always');}
+function useSet(id,v){document.querySelectorAll('#'+id+' [data-u] button').forEach((b,i)=>b.classList.toggle('on',(b.dataset.v||['once','always','off'][i])===v));}
+function updateSaveState(){const k=document.querySelector('.tab.on').dataset.t;$('bS').disabled=k==='loc'&&!NC.Analyze.python($('pyCode').value).ok;}
+function openDialog(k){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===k));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('show',x.id==='p-'+k));$('ov').classList.add('show');updateSaveState();}
+function closeDialog(){$('ov').classList.remove('show');editing=null;resetForm();}
+function applyHuggingFaceCPUPreset(){ $('ext-name').value='Hugging Face CPU · QCOL Motor';$('ext-category').value='classical';$('ext-url').value='https://francilaffita1027-qcol-motor.hf.space';$('ext-auth').value='bearer';$('ext-via').value='auto';$('ext-secret').placeholder='hf_… User Access Token';$('ext-secret-label').textContent='HUGGING FACE ACCESS TOKEN';syncExternalAuth();$('ext-secret-label').textContent='HUGGING FACE ACCESS TOKEN';$('ext-secret').placeholder='hf_… User Access Token';toast('Hugging Face CPU preset loaded. The existing saved token will be preserved when editing the connector.');}
+function syncAIProvider(){$('ai-key-help').textContent='For hosted AI providers, enter that provider’s API key. Credentials are encrypted before being saved on this device.';$('ai-key').placeholder='Encrypted before saving';$('ai-model').placeholder='Provider default model';}
+function syncExternalAuth(){const basic=$('ext-auth').value==='basic';$('ext-basic-wrap').hidden=!basic;$('ext-secret-wrap').hidden=basic;$('ext-secret-label').textContent=$('ext-auth').value==='bearer'?'BEARER TOKEN':'API KEY';$('ext-secret').placeholder=$('ext-auth').value==='bearer'?'Bearer token':'API key';}
+function edit(r){resetForm();editing=r;openDialog(r.kind);if(r.kind==='ai'){$('ai-name').value=r.name;$('ai-provider').value=r.ai.provider;$('ai-model').value=r.ai.model||'';syncAIProvider();$('ai-url').value=r.ai.baseUrl||'';$('ai-key').placeholder='•••• (sin cambios)';}else if(r.kind==='ext'){$('ext-name').value=r.name;$('ext-category').value=r.ext.category;$('ext-url').value=r.ext.baseUrl;$('ext-auth').value=r.ext.auth;$('ext-via').value=r.ext.via||'auto';$('ext-user').value='';$('ext-pass').value='';$('ext-secret').placeholder='•••• (sin cambios)';syncExternalAuth();}else{$('loc-name').value=r.name;$('loc-version').value=r.loc.version||'0.1.0';$('loc-desc').value=r.loc.description||'';$('loc-ui').value=r.loc.ui||'';$('loc-web').value=r.loc.web||'';$('pyCode').value=r.loc.py||'';analyze();}useSet(r.kind==='ai'?'p-ai':'p-ext',r.usage||'always');}
+function analyze(){const a=NC.Analyze.python($('pyCode').value),ks=Object.keys(a.tools||{});$('detect').innerHTML=ks.length?ks.map(k=>'<div class="ln"><span class="tn">'+esc(k)+'</span>'+a.tools[k].map(p=>'<span class="chip k">'+esc(p)+'</span>').join('')+'</div>').join(''):'<div class="ln">No tool declared yet</div>';$('vmsg').className='vmsg '+(a.ok?'ok':'bad');$('vmsg').textContent=a.ok?'✓ '+ks.length+' tools · preview (regex); final validation uses bridge AST':'✗ '+(a.errors||['Invalid code']).join(' · ');updateSaveState();}
+async function save(){
+const k=document.querySelector('.tab.on').dataset.t,ts=k==='ai'?['chat']:(editing?(editing.tools||[]).filter(t=>t!=='chat'):[]);let r;
+ if(k==='ai'){const key=$('ai-key').value.trim(),provider=$('ai-provider').value;if(!$('ai-name').value.trim())throw Error('Enter connector name');if(!editing&&!key)throw Error('API key required');if(provider==='other'&&!/^https:\/\//i.test($('ai-url').value.trim()))throw Error('Valid HTTPS URL required');r=await NC.Make.ai({id:editing&&editing.id,name:$('ai-name').value.trim(),provider,model:$('ai-model').value.trim(),baseUrl:$('ai-url').value.trim(),apiKey:key||undefined,usage:useValue('p-ai'),tools:ts});if(editing)r.secrets=Object.assign({},editing.secrets||{},r.secrets||{});}
+else if(k==='ext'){const url=normalizeExternalBaseUrl($('ext-url').value),auth=$('ext-auth').value,secret=$('ext-secret').value.trim();$('ext-url').value=url;if(!$('ext-name').value.trim())throw Error('Enter connector name');if(!editing&&!secret&&auth!=='basic')throw Error('API secret required');r=await NC.Make.ext({id:editing&&editing.id,name:$('ext-name').value.trim(),category:$('ext-category').value,baseUrl:url,auth,via:$('ext-via').value,secret:secret||undefined,user:$('ext-user').value.trim()||undefined,pass:$('ext-pass').value||undefined,usage:useValue('p-ext'),tools:ts});if(editing)r.secrets=Object.assign({},editing.secrets,r.secrets);}
+ else{const a=NC.Analyze.python($('pyCode').value);if(!a.ok)throw Error(a.errors.join(' · '));if(!$('loc-name').value.trim())throw Error('Enter connector name');r=NC.Make.loc({id:editing&&editing.id,name:$('loc-name').value.trim(),version:$('loc-version').value.trim()||'0.1.0',description:$('loc-desc').value.trim(),ui:$('loc-ui').value,web:$('loc-web').value,py:$('pyCode').value,loc:editing&&editing.loc});}
+const previousAssignments=NC.Assignments.all();const previousRecord=k==='ext'&&editing?S.get(editing.id):null;if(k==='ext'&&editing)NC.Assignments.remove(r.id);if(k==='ai'&&r.usage!=='off')S.all().filter(x=>x.kind==='ai'&&x.id!==r.id&&x.usage!=='off').forEach(x=>S.patch(x.id,z=>{z.usage='off';}));S.upsert(r);if(k==='ext'&&editing){try{ts.forEach(tool=>NC.Assignments.bind(r.id,tool,({classical:'cpu',quantum:'qpu',storage:'storage'})[r.ext.category]));}catch(err){if(previousRecord){S.upsert(previousRecord);NC.Assignments.remove(r.id);Object.entries(previousAssignments||{}).forEach(([mod,slots])=>Object.entries(slots||{}).forEach(([kind,value])=>NC.Assignments.set(mod,kind,value)));}else S.remove(r.id);throw err;}}closeDialog();render();toast('Connector saved in encrypted local Vault.');
+}
+async function loadCommunity(){try{published=await NC.Community.listPublished();dbState='ok';}catch(e){published=[];dbState=e.code==='db-missing'?'missing':'offline';}renderCommunity();await pendingCount();}
+async function pendingCount(){const b=$('bPending');b.style.display=user&&['founder','admin'].includes(user.role)?'':'none';if(b.style.display==='none'||!founderKey()||dbState!=='ok')return;try{pending=await NC.Community.listPending(founderKey());b.textContent='PENDING APPROVAL ('+pending.length+')';}catch(_){pending=[];}}
+async function showPending(){if(!user||!['founder','admin'].includes(user.role)||!founderKey())throw Error('Founder authorization required');if((await NC.Bridge.status()).state!=='ok')throw Error('Pair the local Nexus Bridge to run the authoritative Python AST validator. Regex preview is not sufficient for approval.');$('pendingOv').classList.add('show');pending=await NC.Community.listPending(founderKey());const checked=await Promise.all(pending.map(async x=>({x,a:await NC.Bridge.post('/analyze',{code:x.py,mode:'community'})})));$('pendList').innerHTML=checked.map(({x,a})=>'<div class="card" data-pending="'+esc(x.id)+'"><div class="nm">'+esc(x.name)+'</div>'+perm(a.tools)+'<div class="vmsg '+(a.errors&&a.errors.length?'bad':'ok')+'">'+esc((a.errors||[]).join(' · ')||'Bridge Python AST validation passed')+'</div><div class="row"><button class="btn g" data-review="approve" '+(a.errors&&a.errors.length?'disabled':'')+'>APPROVE & PUBLISH</button><button class="btn" data-review="reject">REJECT</button></div></div>').join('')||'<div class="note">No pending connectors.</div>';}
+async function review(id,action){const x=pending.find(y=>y.id===id);if(!x)return;if(action==='approve'){if(!confirm('Publish '+x.name+'?'))return;const a=await NC.Bridge.post('/analyze',{code:x.py,mode:'community'});if(!(await NC.Community.verify(x))||!a||!Array.isArray(a.errors)||a.errors.length)throw Error('Checksum or authoritative bridge AST validation failed');await NC.Community.approve(id,founderKey(),author());}else{const reason=prompt('Reason for rejection:','');if(reason===null)return;await NC.Community.reject(id,founderKey(),reason);}await showPending();await loadCommunity();}
+async function share(id){const r=S.get(id);if(!(await NC.Community.init()))throw Error('Community database unavailable');const p=await NC.Community.prepare(r,author());await NC.Community.submit(p);S.patch(id,x=>{x.loc.share='pending';x.loc.shareId=p.id;});toast('Sent to founder approval queue.');await loadCommunity();}
+async function installCommunity(id){const x=published.find(y=>y.id===id);if(!x)throw Error('Community connector not found');if(bridge.state!=='ok'){openBridge();throw Error('Pair the local bridge first');}if(!(await NC.Community.verify(x)))throw Error('Checksum mismatch');const a=await NC.Bridge.post('/analyze',{code:x.py,mode:'community'});if(!a||!Array.isArray(a.errors)||a.errors.length)throw Error((a&&a.errors||['Authoritative bridge AST validation failed']).join(' · '));let r=S.all().find(y=>y.kind==='loc'&&y.loc.catalogId===id);if(!r){r=NC.Make.loc({name:x.name,version:x.version,description:x.description,ui:x.ui,web:x.web,py:x.py,loc:{origin:'community',catalogId:id,author:x.author}});S.upsert(r);}await NC.Installer.install(r.id);render();}
+async function refreshBridge(){bridge=await NC.Bridge.status();$('bBridge').textContent=bridge.state==='ok'?'BRIDGE · CONNECTED':bridge.state==='unpaired'?'BRIDGE · PAIR IT':'BRIDGE · OFFLINE';if($('brState')){$('brState').className='vmsg '+(bridge.state==='ok'?'ok':'bad');$('brState').textContent=bridge.state==='ok'?'✓ Connected and paired':bridge.state==='unpaired'?'Bridge found; enter pairing code':'Bridge is not responding on this device';}if($('brInfo'))$('brInfo').textContent=bridge.info?(bridge.info.platform+' · Python '+bridge.info.python):'';}
+function openBridge(){const c=NC.Bridge.cfg();$('brUrl').value=c.url;$('brTok').value=c.token||'';$('bridgeOv').classList.add('show');refreshBridge();}
+
+const ROUTE_TOOLS={open_lab:{module:'architect',name:'Quantum Open Lab',slots:['cpu','qpu','storage']},notebook:{module:'architect-pro',name:'Quantum Notebook',slots:['cpu','qpu','storage']},apps:{module:'quantum-puzzle',name:'Quantum Puzzle',slots:['cpu','qpu']},app_studio:{module:'quantum-app-studio',name:'Quantum App Studio',slots:['cpu','qpu','storage']}};
+function founderOptInKey(moduleId,kind){return 'nexus_founder_fallback_v1:'+moduleId+':'+kind;}
+function founderAllowedHere(m,k){try{return localStorage.getItem(founderOptInKey(m,k))!=='0';}catch(_){return true;}}
+async function renderRouteWarnings(){
+ const host=$('routeWarnings'),list=$('routeWarningsList');if(!host||!list)return;
+ const warnings=[];
+ for(const [tool,cfg] of Object.entries(ROUTE_TOOLS)){
+  for(const kind of cfg.slots){
+   const assigned=NC.Assignments.get(cfg.module,kind);
+   if(assigned==='founder'){
+    if(!founderAllowedHere(cfg.module,kind))warnings.push({tool,cfg,kind,reason:'No connector is assigned. Founder routing is disabled until you authorize it explicitly.'});
+    continue;
+   }
+   const status=await NC.validateAssignedRoute(cfg.module,kind,tool);
+   if(status.source==='unavailable')warnings.push({tool,cfg,kind,reason:status.reason||'The assigned connector is unavailable.'});
+  }
+ }
+ list.innerHTML=warnings.map(w=>'<div style="display:flex;gap:.65rem;align-items:flex-start;flex-wrap:wrap;border-top:1px solid var(--b);padding-top:.6rem"><div style="flex:1;min-width:220px"><div style="font-family:var(--mono);font-size:.67rem;color:var(--tx)">'+esc(w.cfg.name)+' · '+esc(w.kind.toUpperCase())+'</div><div style="font-size:.72rem;color:var(--mu);margin-top:.2rem">'+esc(w.reason)+'</div></div><button class="btn" data-route-action="reassign" data-module="'+esc(w.cfg.module)+'" data-kind="'+esc(w.kind)+'">REASSIGN</button><button class="btn" data-route-action="founder" data-module="'+esc(w.cfg.module)+'" data-kind="'+esc(w.kind)+'">RETURN TO FOUNDER</button></div>').join('');
+ host.style.display=warnings.length?'block':'none';
+}
+document.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-route-action]');if(!button)return;
+ const moduleId=button.dataset.module,kind=button.dataset.kind,action=button.dataset.routeAction;
+ if(action==='reassign'){
+  localStorage.setItem(founderOptInKey(moduleId,kind),'0');
+  $('g-ext')?.scrollIntoView({behavior:'smooth',block:'start'});
+  toast('Choose an enabled connector card and assign it to the requested tool. No Founder fallback was enabled.');
+ }else if(action==='founder'){
+  const approved=confirm('Authorize the Founder-configured service for this tool and slot? This is an explicit routing choice; no external connector will be changed.');
+  if(!approved)return;
+  NC.Assignments.set(moduleId,kind,'founder');
+  localStorage.setItem(founderOptInKey(moduleId,kind),'1');
+  toast('Founder route explicitly authorized for this tool and slot.');
+  await renderRouteWarnings();
+ }
+});
+document.addEventListener('click',async e=>{
+const seg=e.target.closest('.seg button');if(seg){const id=seg.parentElement.dataset.id,record=id&&S.get(id),next=seg.dataset.v;if(!record)return;const snapshot=S.all(),assignments=NC.Assignments.all();try{if(record.kind==='ai')NC.ai.setActive(id,next==='always');if(record.kind==='ext'&&next!=='off')(record.tools||[]).filter(tool=>tool!=='apps').forEach(tool=>snapshot.filter(r=>r.kind==='ext'&&r.id!==id&&r.ext&&record.ext&&r.ext.category===record.ext.category&&(r.tools||[]).includes(tool)).forEach(other=>NC.Assignments.unbind(other.id,tool)));if(record.kind!=='ai')S.patch(id,r=>{r.usage=next;if(next!=='off')delete r.usedAt;});if(record.kind==='ai'&&next==='always'&&!NC.ai.list('chat').some(x=>x.id===id))throw Error('AI API was not registered as active for QNexusAi.');render();toast(record.kind==='ai'?(next==='always'?'AI API activated for QNexusAi.':'AI API deactivated.'):'Connector usage updated.');}catch(err){snapshot.forEach(r=>S.upsert(r));Object.entries(assignments||{}).forEach(([mod,slots])=>Object.entries(slots||{}).forEach(([kind,value])=>{try{NC.Assignments.set(mod,kind,value);}catch(_){}}));fail(err);render();}return;}
+ const cardTool=e.target.closest('[data-card-tool]');if(cardTool){const card=cardTool.closest('[data-id]');if(card)setCardTool(card.dataset.id,cardTool.dataset.cardTool,!cardTool.classList.contains('on'));return;}
+ const rv=e.target.closest('[data-review]');if(rv){try{await review(rv.closest('[data-pending]').dataset.pending,rv.dataset.review);}catch(err){fail(err);}return;}
+ const b=e.target.closest('[data-a]');if(!b)return;const card=b.closest('[data-id]'),id=b.dataset.id||(card&&card.dataset.id)||(b.closest('[data-community]')&&b.closest('[data-community]').dataset.community);
+ try{if(b.dataset.a==='test'){const r=S.get(id);const x=r.kind==='ai'?await NC.ai.test(id):await NC.ext.test(id);if(!x.ok)throw Error('Connector test failed (HTTP '+x.status+'). Check the token, permissions and service URL.');toast((x.account?'Hugging Face account verified: '+x.account+'. ':'Connection responded in ')+x.ms+' ms');}else if(b.dataset.a==='edit')edit(S.get(id));else if(b.dataset.a==='del'){if(confirm('Delete connector from this device?')){const r=S.get(id);if(r.kind==='loc'&&r.loc.installed)await NC.Installer.uninstall(id);S.remove(id);render();}}else if(b.dataset.a==='install'){if(bridge.state!=='ok'){openBridge();throw Error('Start and pair the local bridge first');}await NC.Installer.install(id);render();}else if(b.dataset.a==='uninstall'){await NC.Installer.uninstall(id);render();}else if(b.dataset.a==='share')await share(id);else if(b.dataset.a==='install-community')await installCommunity(id);else if(b.dataset.a==='open')toast('Installed connector is available to assigned tools.');}catch(err){fail(err);}
+});
+function startCreate(kind){editing=null;resetForm();openDialog(kind);}
+$('bAddAI').onclick=()=>startCreate('ai');$('bAddExt').onclick=()=>startCreate('ext');$('bAddLoc').onclick=()=>startCreate('loc');$('bS').onclick=async()=>{const b=$('bS');if(b.disabled)return;const label=b.textContent;b.disabled=true;b.textContent='SAVING...';try{await save();}catch(e){fail(e);}finally{if($('ov').classList.contains('show')){b.textContent=label;updateSaveState();}}};$('ext-auth').addEventListener('change',syncExternalAuth);$('bHFCPUPreset').addEventListener('click',applyHuggingFaceCPUPreset);$('ai-provider').addEventListener('change',syncAIProvider);syncAIProvider();syncExternalAuth();$('bX').onclick=$('bC').onclick=closeDialog;
+$('ov').onclick=e=>{if(e.target===$('ov'))closeDialog();};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>openDialog(t.dataset.t));
+document.querySelectorAll('.stab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.stab').forEach(x=>x.classList.toggle('on',x===t));document.querySelectorAll('.spane').forEach(x=>x.classList.toggle('show',x.id==='s-'+t.dataset.s));});
+$('pyCode').addEventListener('input',analyze);$('bBridge').onclick=openBridge;$('bPending').onclick=async()=>{try{await showPending();}catch(e){fail(e);}};
+$('pendingX').onclick=()=>$('pendingOv').classList.remove('show');$('pendingOv').onclick=e=>{if(e.target===$('pendingOv'))$('pendingOv').classList.remove('show');};
+$('bridgeX').onclick=$('brClose').onclick=()=>$('bridgeOv').classList.remove('show');$('bridgeOv').onclick=e=>{if(e.target===$('bridgeOv'))$('bridgeOv').classList.remove('show');};$('brGo').onclick=async()=>{NC.Bridge.setCfg({url:$('brUrl').value.trim()||'http://127.0.0.1:8765',token:$('brTok').value.trim()});await refreshBridge();toast('Bridge state: '+bridge.state,bridge.state!=='ok');};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDialog();$('pendingOv').classList.remove('show');$('bridgeOv').classList.remove('show');}});
+window.addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=window.QuOLabNexusCore.normalizeIncoming(e.data||{});if(['NEXUS_USER','NEXUS_USER_UPDATE'].includes(d.type)){user=d.user||null;pendingCount();}});
+NC.Assignments.normalize();
+function migrateQcolMotorCPUConnector(){
+ let changed=false;
+ const rec=S.all().find(r=>r&&r.kind==='ext'&&r.ext&&r.ext.category==='classical'&&(()=>{try{return new URL(r.ext.baseUrl).hostname.toLowerCase()==='francilaffita1027-qcol-motor.hf.space';}catch(_){return false;}})());
+ if(!rec)return;
+ if(rec.ext.auth==='apikey'){S.patch(rec.id,r=>{r.ext.auth='bearer';});changed=true;}
+ for(const tool of ['open_lab','notebook','apps','app_studio']){
+  const moduleId={open_lab:'architect',notebook:'architect-pro',apps:'quantum-puzzle',app_studio:'quantum-app-studio'}[tool];
+  const current=NC.Assignments.get(moduleId,'cpu');
+  if(current==='founder'){
+   try{NC.Assignments.bind(rec.id,tool,'cpu');changed=true;}catch(_){}
+  }
+ }
+ return changed;
+}
+migrateQcolMotorCPUConnector();
+normalizeExclusiveState();analyze();render();refreshBridge();loadCommunity();renderRouteWarnings();NC.Store.subscribe(()=>renderRouteWarnings());setInterval(()=>{if(navigator.onLine)refreshBridge();},15000);
+})();
+</script>
+</body>
+</html>

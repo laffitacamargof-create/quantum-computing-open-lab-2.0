@@ -1,0 +1,27 @@
+name: Research interop (Notebook / Open Lab / Researcher)
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'quolab-nexus-*.html'
+      - 'quolab-nexus-*.js'
+      - 'tests/browser/**'
+      - '.github/workflows/research-interop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Browser handoff checks
+        run: node tests/browser/research-handoff.cjs 4602
+      - name: Shell and return chain checks
+        run: node tests/browser/research-chain.cjs 4650

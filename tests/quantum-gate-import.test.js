@@ -1,0 +1,56 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const notebook = fs.readFileSync('quolab-nexus-quantum-notebook.html', 'utf8');
+const ns = notebook.indexOf('const NB_GATE_DEFS={');
+const ne = notebook.indexOf('function visualCircuitCode(data){', ns);
+assert(ns >= 0 && ne > ns, 'Notebook gate parser source is present');
+const parserSource = notebook.slice(ns, ne) + '\nglobalThis.parseQiskitCircuitCode = parseQiskitCircuitCode;';
+const parserContext = {};
+vm.runInNewContext('function tgNbGate(){return null;}\n' + parserSource, parserContext, { timeout: 1000 });
+const parse = parserContext.parseQiskitCircuitCode;
+function gate(src, id, q) {
+  const data = parse(src);
+  const found = data.circuitData.gates.find(g => g.id === id);
+  assert(found, 'Missing ' + id + ' for ' + src);
+  assert.equal(found.q, q);
+  return found;
+}
+gate('qc = QuantumCircuit(2,2)\nqc.ry(np.pi/2, q[0])', 'RY', 0);
+const ry = gate('circuit = QuantumCircuit(3,3)\ntheta = np.pi/2\ncircuit.ry(theta, qr[2])', 'RY', 2);
+assert(Math.abs(ry.params[0] - Math.PI/2) < 1e-12, 'RY parameter must survive import');
+gate('circuit = QuantumCircuit(3,3)\ncircuit.rx(theta, q[1])', 'RX', 1);
+gate('circuit = QuantumCircuit(3,3)\ncircuit.rz(theta, qreg[0])', 'RZ', 0);
+const cx = parse('circuit = QuantumCircuit(3,3)\ncircuit.cx(q[0], qr[2])').circuitData.gates[0];
+assert.equal(cx.id, 'CX'); assert.equal(cx.q, 0); assert.equal(cx.q2, 2);
+const custom = parse('qc = QuantumCircuit(3,3)\nqc.custom_gate(theta, q[0], q[2])').circuitData.gates[0];
+assert.equal(custom.id, 'BLK'); assert.equal(custom.q, 0); assert.equal(custom.q2, 2);
+assert.equal(custom.block.label, 'custom_gate');
+const architect = fs.readFileSync('quolab-nexus-architect.html', 'utf8');
+const mapperMatch = architect.match(/function mapOpNameToGateId\(opName\) \{[\s\S]*?\n\}/);
+assert(mapperMatch, 'Open Lab operation mapper is present');
+const mapper = new Function(mapperMatch[0] + '; return mapOpNameToGateId;')();
+assert.equal(mapper('ry'), 'RY');
+assert.equal(mapper('custom_gate'), null, 'Unknown gates must not be mislabeled as Hadamard');
+
+const researcher = fs.readFileSync('quolab-nexus-circuit-researcher.html', 'utf8');
+const rs = researcher.indexOf('const EPS =');
+const re = researcher.indexOf('function newState(n)', rs);
+assert(rs >= 0 && re > rs, 'Researcher gate normalization source is present');
+const normalizeSource = researcher.slice(rs, re) + '\nglobalThis.normalizeResearchGate = normalizeGate;';
+const researcherContext = {};
+vm.runInNewContext(normalizeSource, researcherContext, { timeout: 1000 });
+const normalize = researcherContext.normalizeResearchGate;
+const normalizedRY = normalize({g:'RY',t:[0],params:[],p:[Math.PI/3]},1,[]);
+assert.equal(normalizedRY.name, 'RY');
+assert.equal(normalizedRY.base, 'RY');
+assert(Math.abs(normalizedRY.params[0] - Math.PI/3) < 1e-12, 'An empty params array must not hide the non-empty p parameter');
+const rotationAlias = normalize({g:'RY',targets:[0],rotation:Math.PI/4},1,[]);
+assert(Math.abs(rotationAlias.params[0] - Math.PI/4) < 1e-12, 'RY rotation aliases must be preserved');
+assert(researcher.includes("$('btn-return-save').style.display = RESEARCH_SESSION.returnTo ? '' : 'none';"), 'Researcher must expose Return & Save when a caller context exists');
+assert(researcher.includes("returnTo:e.data.returnTo||null"), 'Researcher must preserve the caller return route');
+const shell = fs.readFileSync('index.html', 'utf8');
+assert(shell.includes("type:'QUOLAB_RESEARCH_CIRCUIT'") && shell.includes('returnTo,cellId:d.cellId||null'), 'Shell must pass the return route into Researcher');
+
+console.log('PASS: RX/RY/RZ import, non-empty rotation parameter fallback, Researcher return-route visibility, CX register import, opaque custom gates, and unknown-gate identity');

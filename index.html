@@ -1,8 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" id="root">
 <head>
-<script src="quolab-nexus-core.js"></script>
-<script defer src="quolab-nexus-agent.js?v=1.9.0"></script>
+<script>
+const NEXUS_BUILD = '20261205-circuit-source-hidden-1';
+window.NEXUS_BUILD = NEXUS_BUILD;
+document.write('<script src="quolab-nexus-core.js?v=' + NEXUS_BUILD + '"><\/script>');
+document.write('<script src="quolab-nexus-connectors-core.js?v=' + NEXUS_BUILD + '"><\/script>');
+document.write('<script defer src="quolab-nexus-agent.js?v=' + NEXUS_BUILD + '"><\/script>');
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QuOLab Nexus — Quantum Computing Open Lab</title>
@@ -345,12 +350,18 @@ body::before{content:'';position:fixed;inset:0;
 #ai-panel-wrapper .ai-msg.bot::before{content:'✦';position:absolute;left:0;top:.05rem;width:1.55rem;height:1.55rem;border-radius:50%;display:grid;place-items:center;font-size:.8rem;color:#00ffdd;background:linear-gradient(135deg,#0a3a78,#0a6ad0);border:1px solid rgba(0,255,221,.35)}
 #ai-panel-wrapper .ai-msg.usr{align-self:flex-end;max-width:86%;padding:.6rem .95rem;background:rgba(0,136,255,.24);border:1px solid rgba(0,136,255,.4);border-radius:18px 18px 4px 18px}
 #ai-panel-wrapper .ai-msg .markdown-body pre{max-width:100%;overflow-x:auto}
+.ai-action-buttons{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.85rem;max-width:100%}
+.ai-action-button{min-height:44px;padding:.62rem .9rem;border:1px solid rgba(0,200,255,.48);border-radius:10px;background:linear-gradient(135deg,rgba(0,88,180,.32),rgba(0,200,255,.12));color:var(--tx);font:600 .78rem var(--exo);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s;overflow-wrap:anywhere}
+.ai-action-button:hover,.ai-action-button:focus-visible{border-color:var(--cy);background:rgba(0,136,255,.28);outline:2px solid rgba(0,255,221,.35);outline-offset:2px}
+.ai-action-button:active{transform:translateY(1px)}
+@media(max-width:600px){.ai-action-buttons{display:grid;grid-template-columns:1fr}.ai-action-button{width:100%;font-size:.84rem}}
 #ai-panel-wrapper .ai-msg .markdown-body table{display:block;overflow-x:auto;max-width:100%}
 #ai-panel-wrapper .ai-loading{margin:0 .9rem .4rem 3.1rem;padding:.2rem 0;background:transparent;border:none}
 #ai-panel-wrapper .ai-input-row{margin:.35rem .7rem .2rem;padding:.3rem .3rem .3rem .75rem;border:1px solid rgba(0,136,255,.4);border-radius:26px;background:rgba(0,0,0,.35);align-items:flex-end;gap:.4rem;transition:border-color .15s}
 #ai-panel-wrapper .ai-input-row:focus-within{border-color:rgba(0,200,255,.75)}
 #ai-editor{flex:1;min-width:0;position:relative}
 #ai-editor.empty::before{content:attr(data-ph);position:absolute;left:.55rem;top:.42rem;color:var(--mu);font-size:.9rem;pointer-events:none;z-index:1}
+#ai-editor[data-editor-mode="fallback"]::before{display:none}
 #ai-editor .cm-editor{background:transparent!important;border:none!important;max-height:132px}
 #ai-editor .cm-scroller{max-height:132px;overflow:auto;font-family:var(--exo)}
 #ai-editor .cm-gutters{display:none!important}
@@ -397,6 +408,7 @@ body::before{content:'';position:fixed;inset:0;
 #ai-panel-wrapper .katex-display>.katex{white-space:nowrap}
 #ai-panel-wrapper .math-fallback{white-space:pre-wrap}
 </style>
+<script>document.write('<script defer src="quolab-nexus-keyboard.js?v='+encodeURIComponent(NEXUS_BUILD)+'"><\/script>');</script>
 </head>
 <body>
 
@@ -525,7 +537,7 @@ body::before{content:'';position:fixed;inset:0;
     <div class="ai-msgs" id="ai-messages">
       <div class="ai-msg bot">
         <div class="ai-lbl">QNEXUSAI</div>
-        <div class="markdown-body" id="ai-welcome">Welcome to QuOLab Nexus. I am the single autonomous agent for QuOLab Nexus. I can operate Projects, Quantum Notebook, Quantum Open Lab, Quantum Puzzle, Quantum App Studio, Library and Help directly. I plan, execute, check results and continue until your task is verified or a concrete blocker is reached. Would you like a guided tour or help with something you are working on?</div>
+        <div class="markdown-body" id="ai-welcome">Welcome to QuOLab Nexus. I am the single autonomous agent for QuOLab Nexus. I can operate Projects, Quantum Notebook, Quantum Open Lab, Quantum Puzzle, Quantum App Studio and Help directly. I plan, execute, check results and continue until your task is verified or a concrete blocker is reached. Would you like a guided tour or help with something you are working on?</div>
       </div>
     </div>
     <div class="ai-loading" id="ai-loading">
@@ -614,7 +626,7 @@ body::before{content:'';position:fixed;inset:0;
     </div>
     <div class="menu-grid" id="menu-grid"></div>
     <div class="openq-footer">
-      Founded by <span>Franci Laffita Camargo</span> · <span>Argelio Esteban Vigoa Santes</span> · Open core quantum ecosystem — built so anyone can access, build and benefit from quantum computing.
+      Founded by <span>Franci Laffita Camargo</span> · Open core quantum ecosystem — built so anyone can access, build and benefit from quantum computing.
     </div>
   </div>
 
@@ -706,31 +718,7 @@ body::before{content:'';position:fixed;inset:0;
     </div>
   </div>
 
-  <div class="screen" id="screen-library">
-    <div class="screen-hdr">
-      <button class="btn-back" onclick="QuOLabNexus.nav('home')">← MENU</button>
-      <div class="screen-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="#00ccff" stroke-width="1.5"/>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" stroke="#00ccff" stroke-width="1.5"/>
-          <path d="M8 7h8M8 11h8M8 15h5" stroke="#00ccff" stroke-width="1"/>
-        </svg>
-        LIBRARY AND TUTORIALS
-      </div>
-      <button class="hbtn ai-btn" onclick="QuOLabNexus.toggleAI()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;margin-right:3px;">
-          <circle cx="12" cy="12" r="10" stroke="#00ffdd" stroke-width="1.4"/>
-          <path d="M8 12h8M12 8l4 4-4 4" stroke="#00ffdd" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="12" cy="12" r="2.5" fill="rgba(0,255,221,.2)" stroke="#00ffdd" stroke-width="1"/>
-        </svg>
-        QNexusAi
-      </button>
-    </div>
-    <div class="module-iframe-wrap" id="library-wrap">
-      <div id="library-ph"></div>
-    </div>
-  </div>
-
+<div class="screen" id="screen-nexus-connectors"><div class="screen-hdr"><button class="btn-back" onclick="QuOLabNexus.nav('home')">← MENU</button><div class="screen-title">NEXUS CONNECTORS</div><button class="hbtn ai-btn" onclick="QuOLabNexus.toggleAI()">QNexusAi</button></div><div class="module-iframe-wrap" id="nexus-connectors-wrap"><div id="nexus-connectors-ph"></div></div></div>
   <div class="screen" id="screen-account">
     <div class="screen-hdr">
       <button class="btn-back" onclick="QuOLabNexus.nav('home')">← MENU</button>
@@ -795,6 +783,23 @@ body::before{content:'';position:fixed;inset:0;
     <div class="module-iframe-wrap" id="help-wrap">
       <div id="help-ph"></div>
     </div>
+  </div>
+
+  <!-- QUANTUM APP STUDIO -->
+  <div class="screen" id="screen-quantum-app-studio">
+    <div class="screen-hdr">
+      <button class="btn-back" onclick="QuOLabNexus.nav('home')">← MENU</button>
+      <div class="screen-title">🧪 QUANTUM APP STUDIO</div>
+      <button class="hbtn ai-btn" onclick="QuOLabNexus.toggleAI()">QNexusAi</button>
+    </div>
+    <div class="module-iframe-wrap" id="quantum-app-studio-wrap">
+      <div id="quantum-app-studio-ph"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-circuit-researcher">
+    <div class="screen-hdr"><button class="btn-back" onclick="QuOLabNexus.nav('home')">← MENU</button><div class="screen-title">⚛ QUANTUM CIRCUIT RESEARCHER</div><button class="hbtn ai-btn" onclick="QuOLabNexus.toggleAI()">QNexusAi</button></div>
+    <div class="module-iframe-wrap" id="circuit-researcher-wrap"><div id="circuit-researcher-ph"></div></div>
   </div>
 
   <!-- NEW MODULE: QUANTUM PUZZLE (formerly MODULE LAB) -->
@@ -958,6 +963,7 @@ class QuOLabNexusConfigSyncReader {
                 // while older modules still read openq_colab_url.
                 if (cloudKey === 'colab_url') {
                     localStorage.setItem('qcol_colab_url', stringValue);
+                    localStorage.setItem('nexus_colab_url', stringValue);
                     localStorage.setItem('qcol_colab_url_timestamp', new Date().toISOString());
                 }
                 console.log(`📥 Config ${cloudKey} → ${localKey}: aplicada desde la nube`);
@@ -1045,11 +1051,37 @@ class QuOLabNexusConfigSyncReader {
 </script>
 
 <script type="module">
-  import { EditorView, basicSetup } from 'codemirror';
-  import { markdown } from '@codemirror/lang-markdown';
-  import { marked } from 'marked';
-
+  // Editor and Markdown packages are optional UI enhancements, not boot dependencies.
+  // A CDN outage, blocked import map, or stale desktop cache must never prevent
+  // QuOLab Nexus navigation and module routing from starting.
+  let EditorView = null, basicSetup = null, markdown = null;
+  const escapeFallbackHTML = value => String(value ?? '').replace(/[&<>"]/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'
+  }[ch]));
+  let marked = {
+    parse(value) {
+      return '<p>' + escapeFallbackHTML(value).replace(/\r?\n/g, '<br>') + '</p>';
+    }
+  };
   window.marked = marked;
+  window.__NEXUS_EDITOR_MODE = 'fallback';
+  Promise.all([
+    import('https://esm.sh/codemirror@6.0.1').catch(error => { console.warn('[Nexus] CodeMirror unavailable; using the lightweight editor:', error); return null; }),
+    import('https://esm.sh/@codemirror/lang-markdown@6.3.2').catch(error => { console.warn('[Nexus] Markdown editor extension unavailable:', error); return null; }),
+    import('https://esm.sh/marked@15.0.12').catch(error => { console.warn('[Nexus] Markdown renderer unavailable; using plain-text rendering:', error); return null; })
+  ]).then(([cm, md, markdownRenderer]) => {
+    if (cm && md && cm.EditorView && cm.basicSetup && md.markdown) {
+      EditorView = cm.EditorView;
+      basicSetup = cm.basicSetup;
+      markdown = md.markdown;
+    }
+    if (markdownRenderer && markdownRenderer.marked) {
+      marked = markdownRenderer.marked;
+      window.marked = marked;
+    }
+    if (EditorView && markdown) window.__NEXUS_EDITOR_MODE = 'codemirror';
+  }).catch(error => console.warn('[Nexus] Optional editor dependencies failed:', error));
+
 
   const QuOLabNexus = (() => {
 
@@ -1058,11 +1090,13 @@ class QuOLabNexusConfigSyncReader {
     projects:       'quolab-nexus-projects.html',
     architect:      'quolab-nexus-architect.html',
     'architect-pro':'quolab-nexus-quantum-notebook.html',
-    library:        'quolab-nexus-library.html',
+    'nexus-connectors':'quolab-nexus-connectors.html',
     account:        'quolab-nexus-account.html',
     founder:        'quolab-nexus-founder.html',
     help:           'quolab-nexus-help.html',
     'quantum-puzzle':'quolab-nexus-quantum-puzzle.html',
+    'quantum-app-studio':'quolab-nexus-app-studio.html',
+    'circuit-researcher':'quolab-nexus-circuit-researcher.html',
   };
 
   let curUser = null;
@@ -1090,7 +1124,7 @@ class QuOLabNexusConfigSyncReader {
       try { aiCfg = loadAICfg(); setupAI(); } catch(e) {}
     }
     
-    const colabUrl = localStorage.getItem('openq_colab_url');
+    const colabUrl = window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '';
     if (colabUrl) {
       checkEngine();
     }
@@ -1110,7 +1144,7 @@ class QuOLabNexusConfigSyncReader {
           type: 'OPENQ_CONFIG',
           user: curUser,
           version: VERSION,
-          engineReady: !!localStorage.getItem('openq_colab_url'),
+          engineReady: !!(window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl && window.QuOLabNexusCore.getEngineUrl()),
           ghUser: (JSON.parse(localStorage.getItem('openq_gh')||'{}').user)||'laffitacamargof-create',
           ghRepo: (JSON.parse(localStorage.getItem('openq_gh')||'{}').repo)||'quantum-computing-open-lab',
         }, '*');
@@ -1157,7 +1191,7 @@ class QuOLabNexusConfigSyncReader {
           const empty = {
               version: 1,
               config: {
-                  colab_url: localStorage.getItem('openq_colab_url') || '',
+                  colab_url: (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : ''),
                   mistral_key: localStorage.getItem('openq_mistral_key') || '',
                   mistral_enabled: localStorage.getItem('openq_mistral_enabled') === 'true',
                   mistral_model: localStorage.getItem('openq_mistral_model') || 'deepseek-chat',
@@ -1175,7 +1209,7 @@ class QuOLabNexusConfigSyncReader {
       }
       if (data?.config) {
           const c = data.config;
-          if (c.colab_url)       localStorage.setItem('openq_colab_url',         c.colab_url);
+          if (c.colab_url) { localStorage.setItem('openq_colab_url', c.colab_url); localStorage.setItem('qcol_colab_url', c.colab_url); localStorage.setItem('nexus_colab_url', c.colab_url); }
           if (c.mistral_key)     localStorage.setItem('openq_mistral_key',        c.mistral_key);
           if (c.mistral_model)   localStorage.setItem('openq_mistral_model',      c.mistral_model);
           if (c.mistral_enabled !== undefined) localStorage.setItem('openq_mistral_enabled', c.mistral_enabled);
@@ -1185,13 +1219,329 @@ class QuOLabNexusConfigSyncReader {
       broadcast({ type: 'OPENQ_CONFIG_UPDATED', db: data });
   }
 
+
+  // Nexus connector routing: the shell is the only broker for non-AI APIs.
+  const NXC = () => window.QuOLabNexusConnectors || null;
+  const TOOL_OF = { architect:'open_lab', 'architect-pro':'notebook', 'quantum-puzzle':'apps', 'quantum-app-studio':'app_studio', 'nexus-connectors':'chat' };
+  const apiSlots = Object.create(null);
+  [['architect',['cpu','qpu','storage']],['architect-pro',['cpu','qpu','storage']],['quantum-puzzle',['cpu','qpu']],['quantum-app-studio',['cpu','qpu','storage']]].forEach(item => item[1].forEach(kind => { apiSlots[item[0]+'.'+kind] = { label:item[0]+' · '+kind.toUpperCase(), founder:kind==='cpu'?'engine':'' }; }));
+  function aiNexusRecs(tool) { const nx=NXC(); return nx && nx.Policy ? (typeof nx.Policy.list === 'function' ? nx.Policy.list('ai', tool || 'chat') : [nx.Policy.pick('ai', tool || 'chat')].filter(Boolean)) : []; }
+  function aiNexusRec(tool) { return aiNexusRecs(tool)[0] || null; }
+  function moduleOf(win) {
+    // Identify the opaque-origin published app iframe before walking up to Puzzle.
+    const puzzleRoot = iframes['quantum-puzzle'];
+    try {
+      const appFrame = puzzleRoot && puzzleRoot.contentDocument && puzzleRoot.contentDocument.getElementById('execIframe');
+      if (appFrame && appFrame.contentWindow === win && appFrame.dataset.appId) return 'app:' + appFrame.dataset.appId;
+    } catch (_) {}
+    for (const key of Object.keys(iframes)) {
+      const rootFrame = iframes[key]; if (!rootFrame || !rootFrame.contentWindow) continue;
+      let current = win, depth = 0;
+      while (current && depth++ < 8) {
+        if (current === rootFrame.contentWindow) return key;
+        try { if (current === current.parent) break; current = current.parent; } catch (_) { break; }
+      }
+    }
+    return null;
+  }
+  function connectorCategory(kind) {
+    return kind === 'cpu' ? 'classical' : kind === 'qpu' ? 'quantum' : kind === 'storage' ? 'storage' : null;
+  }
+  function assignedConnector(mod, kind, requested) {
+    const nx = NXC(); if (!nx) return null;
+    const value = nx.Assignments.get(mod, kind);
+    const ids = Array.isArray(value) ? value : (value && value !== 'founder' ? [value] : []);
+    const ordered = requested && ids.includes(requested)
+      ? [requested].concat(ids.filter(id => id !== requested)) : ids;
+    const expected = connectorCategory(kind);
+    for (const id of ordered) {
+      const rec = nx.Store.get(id);
+      if (rec && rec.kind === 'ext' && (!expected || (rec.ext && rec.ext.category === expected))) return rec;
+    }
+    return null;
+  }
+  function founderRouteFor(mod, kind) {
+    const slot = apiSlots[mod + '.' + kind];
+    let engineBase = window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '';
+    if (slot && slot.founder === 'engine' || (!slot?.founder && ['cpu','qpu'].includes(kind))) {
+      return engineBase && /^https:\/\//i.test(engineBase) ? { type:'engine', base:engineBase.replace(/\/$/, ''), name:'Founder · Quantum Engine' } : null;
+    }
+    if (slot && /^https:\/\//i.test(slot.founder)) return { type:'url', base:slot.founder.replace(/\/$/, ''), name:'Founder · Configured API' };
+    if (kind === 'storage') {
+      try {
+        const github = JSON.parse(localStorage.getItem('qcol_gh') || '{}');
+        if (github.token && github.user && github.repo) return { type:'github', base:'https://api.github.com', name:'Founder · GitHub Storage', github };
+      } catch (_) {}
+    }
+    return null;
+  }
+  function hasNexusRoute(mod, kind, requested) {
+    const nx = NXC(), tool = TOOL_OF[mod] || 'chat', expected = connectorCategory(kind);
+    if (!nx || !nx.Store || !nx.Assignments || !nx.Policy) return false;
+    const value = nx.Assignments.get(mod, kind);
+    const ids = Array.isArray(value) ? value : (value && value !== 'founder' ? [value] : []);
+    const ordered = requested && ids.includes(requested) ? [requested].concat(ids.filter(id => id !== requested)) : ids;
+    const compatible = id => {
+      const rec = nx.Store.get(id);
+      return rec && rec.kind === 'ext' && nx.Policy.allowed(rec, tool) && rec.ext && rec.ext.category === expected;
+    };
+    // An explicit slot assignment is authoritative, including a disabled or
+    // deleted connector. Never silently route to another connector or Founder.
+    return value !== 'founder' && ordered.length > 0;
+  }
+  // Founder route is the default for any tool slot that has no connector assigned.
+  // Only an explicit '0' (user pressed "Reassign"/disabled it) turns it off.
+  function founderFallbackAllowed(mod, kind) {
+    try { return localStorage.getItem('nexus_founder_fallback_v1:' + mod + ':' + kind) !== '0'; } catch (_) { return true; }
+  }
+  async function routesFor(mod) {
+    const out = {}, nx = NXC();
+    for (const kind of ['cpu','qpu','storage']) {
+      const value = nx ? nx.Assignments.get(mod, kind) : 'founder';
+      if (value !== 'founder') {
+        if (!nx || typeof nx.validateAssignedRoute !== 'function') { out[kind] = { source:'unavailable', name:'Connector validation unavailable', reason:'Reload Nexus Connectors and try again.', options:[] }; continue; }
+        const status = await nx.validateAssignedRoute(mod, kind, TOOL_OF[mod] || 'chat');
+        out[kind] = status.source === 'nexus' ? status : { source:'unavailable', name:'Assigned connector unavailable', reason:status.reason || 'The assigned connector is not usable in this browser.', options:[] };
+        continue;
+      }
+      if (founderFallbackAllowed(mod, kind)) {
+        const founder = founderRouteFor(mod, kind);
+        out[kind] = founder ? { source:'founder', name:founder.name, options:[] } : { source:'unavailable', name:'Founder route unavailable', reason:'No Founder service is configured for this slot.', options:[] };
+      } else {
+        out[kind] = { source:'unavailable', name:'Founder route requires approval', reason:'No Nexus connector is assigned. Choose “Return to Founder” explicitly in Nexus Connectors to authorize this route.', options:[] };
+      }
+    }
+    return out;
+  }
+  async function requestFounderFallback(mod, kind, data, method) {
+    const route = founderRouteFor(mod, kind);
+    if (!route) throw new Error('No compatible API route is available for ' + kind + '. Connect an API in Nexus Connectors or configure the Founder service.');
+    if (!['GET','HEAD','POST','PUT','PATCH','DELETE'].includes(method)) throw new Error('HTTP method is not allowed for Founder fallback.');
+    const rawPath = String(data.path || (route.type === 'engine' ? '/run' : ''));
+    if (!rawPath || rawPath.length > 500 || /[\r\n]/.test(rawPath)) throw new Error('Founder API path is missing or invalid.');
+    const url = new URL(rawPath, route.base + '/');
+    if (url.origin !== new URL(route.base).origin) throw new Error('Founder fallback cannot call a different host.');
+    const headers = { 'Accept':'application/json' };
+    if (route.type === 'github') {
+      headers.Authorization = 'Bearer ' + route.github.token;
+      headers['X-GitHub-Api-Version'] = '2022-11-28';
+      headers.Accept = 'application/vnd.github+json';
+    }
+    if (data.headers && typeof data.headers === 'object') {
+      Object.entries(data.headers).forEach(([key,value]) => {
+        if (/^(accept|content-type|x-requested-with)$/i.test(key) && typeof value === 'string' && value.length < 200) headers[key] = value;
+      });
+    }
+    let body;
+    if (!['GET','HEAD'].includes(method)) {
+      body = typeof data.body === 'string' ? data.body : (data.body == null ? undefined : JSON.stringify(data.body));
+      if (body && !headers['Content-Type'] && !headers['content-type']) headers['Content-Type'] = 'application/json';
+    }
+    const controller = new AbortController();
+    const timeout = Math.max(1000, Math.min(Number(data.timeout) || 45000, 120000));
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(url.href, { method, headers, body, signal:controller.signal, credentials:'omit', redirect:'error' });
+      const text = await response.text();
+      return { status:response.status, headers:Object.fromEntries(response.headers.entries()), text, source:'founder', connector:null };
+    } finally { clearTimeout(timer); }
+  }
+  // Consent is scoped to one user task. It never changes or disables the selected connector.
+  let founderFallbackApprovedForCurrentTask = false;
+  async function aiComplete(messages, options) {
+    const o = options || {};
+    const connectors = founderFallbackApprovedForCurrentTask ? [] : aiNexusRecs(o.tool || 'chat');
+    if (connectors.length) {
+      try {
+        // Use the selected external AI connector directly. A failed request must
+        // never silently switch providers or mutate the user's connector selection.
+        const result = await NXC().ai.chat({ tool:o.tool || 'chat', messages, max_tokens:o.tokens, temperature:o.temp });
+        return result.text;
+      } catch (error) {
+        const founderConfigured = aiCfg.provider === 'gateway' || aiCfg.provider === 'deepseek' || (!!aiCfg.key && aiCfg.provider !== 'none');
+        if (!founderConfigured) {
+          throw new Error('The selected external AI connector failed, and no Founder AI configuration is available. The selected connector was not changed. ' + String(error && error.message || error));
+        }
+        let approved = false;
+        try {
+          const spanish = /^es(?:-|$)/i.test(navigator.language || '');
+          approved = window.confirm(spanish
+            ? 'El conector de IA externo falló. ¿Autorizas usar la configuración de IA del fundador para continuar esta tarea? La conexión externa seleccionada no se modificará.'
+            : 'The external AI connector failed. Do you authorize using the Founder AI configuration for this task? Your selected external connector will not be changed.');
+        } catch (_) {}
+        if (!approved) {
+          throw new Error('The selected external AI connector failed. No provider switch was made; the selected connector remains active. ' + String(error && error.message || error));
+        }
+        founderFallbackApprovedForCurrentTask = true;
+        notify('Founder AI fallback authorized for this task only. The external connector selection remains unchanged.');
+      }
+    }
+    // With no active external AI connector, the Founder-configured AI is the default.
+    if (aiCfg.provider === 'gateway') return callMultiModelGateway(messages, o.tokens, o.temp);
+    return null;
+  }
+  async function handleModuleMsg(event, data) {
+    const rootMod = moduleOf(event.source); if (!rootMod) return;
+    const appId = rootMod.startsWith('app:') ? rootMod.slice(4) : null;
+    // Published apps are separate principals. They can only ask for the Puzzle
+    // CPU/QPU slots and must obtain per-app, per-connector user consent.
+    let mod = appId ? 'quantum-puzzle' : rootMod;
+    if (!appId && data.module && TOOL_OF[data.module] && data.module !== rootMod) {
+      const puzzle = iframes['quantum-puzzle'];
+      const studio = puzzle && puzzle.contentDocument && puzzle.contentDocument.getElementById('studioIframe');
+      if (data.module !== 'quantum-app-studio' || rootMod !== 'quantum-puzzle' || !studio || event.source !== studio.contentWindow) return;
+      mod = data.module;
+    }
+    // Opaque-origin sandboxed apps cannot receive a reply targeted at location.origin.
+    const reply = payload => { try { event.source.postMessage(payload, '*'); } catch (_) {} };
+    // Only the Puzzle module itself and its explicitly registered App Studio iframe
+    // may reach the shell broker. Published app iframes are never treated as Puzzle.
+    if (appId) {
+      const puzzleFrame = iframes['quantum-puzzle'];
+      const appFrame = puzzleFrame && puzzleFrame.contentDocument && puzzleFrame.contentDocument.getElementById('execIframe');
+      if (!appFrame || event.source !== appFrame.contentWindow || String(appFrame.dataset.appId || '') !== appId) return;
+      if (data.type === 'OPENQ_API_REGISTER') { reply({type:'OPENQ_API_ROUTES',id:data.id,ok:false,error:'Published apps cannot register or change Nexus routes.'}); return; }
+    } else if (rootMod === 'quantum-puzzle') {
+      const puzzleFrame = iframes['quantum-puzzle'];
+      const studioFrame = puzzleFrame && puzzleFrame.contentDocument && puzzleFrame.contentDocument.getElementById('studioIframe');
+      const fromPuzzle = !!puzzleFrame && event.source === puzzleFrame.contentWindow;
+      const fromStudio = mod === 'quantum-app-studio' && !!studioFrame && event.source === studioFrame.contentWindow;
+      if (!fromPuzzle && !fromStudio) return;
+    }
+    if (data.type === 'OPENQ_API_REGISTER') {
+      const apiMod = mod;
+      const slot = String(data.slot || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+      if (!['cpu','qpu','storage','engine','quantum'].includes(slot)) return;
+      const kind = slot === 'engine' ? 'cpu' : slot === 'quantum' ? 'qpu' : slot;
+      const founder = data.founder === 'engine' || /^https:\/\//i.test(data.founder || '') ? data.founder : '';
+      apiSlots[apiMod + '.' + kind] = { label:String(data.label || (apiMod + ' · ' + kind.toUpperCase())).slice(0,80), founder };
+      reply({ type:'OPENQ_API_ROUTES', id:data.id, routes:await routesFor(apiMod) }); return;
+    }
+    if (data.type === 'OPENQ_GET_API_ROUTES') { const apiMod = mod; reply({ type:'OPENQ_API_ROUTES', id:data.id, ok:true, routes:await routesFor(apiMod) }); return; }
+    if (data.type === 'OPENQ_AI_CHAT') {
+      reply({ type:'OPENQ_AI_RESULT', id:data.id, ok:false, error:'AI access is restricted to QNexusAi. Module and app messages cannot invoke AI providers.' });
+      return;
+    }
+    if (data.type === 'OPENQ_API_REQUEST') {
+      const apiMod = mod;
+      const slotInput = String(data.slot || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+      // Normalize legacy aliases exactly as OPENQ_API_REGISTER does.
+      const slot = slotInput === 'engine' ? 'cpu' : slotInput === 'quantum' ? 'qpu' : slotInput;
+      const key = apiMod + '.' + slot, method = String(data.method || 'GET').toUpperCase();
+      try {
+        if (!apiSlots[key]) throw new Error('Unknown API slot "' + slot + '"');
+        let result;
+        const nx = NXC();
+        if (appId) {
+          if (!['cpu','qpu'].includes(slot)) throw new Error('Published apps may use only their assigned CPU or QPU slot.');
+          if (!nx || !nx.Assignments) throw new Error('Nexus connector assignments are unavailable.');
+          const assigned = nx.Assignments.get('quantum-puzzle', slot);
+          const assignedIds = assigned === 'founder' ? [] : (Array.isArray(assigned) ? assigned : [assigned]);
+          if (!assignedIds.length) throw new Error('No CPU/QPU connector is assigned to Quantum Puzzle.');
+          if (data.connector && !assignedIds.includes(data.connector)) throw new Error('This connector is not assigned to the Quantum Puzzle slot.');
+          for (const connectorId of assignedIds) {
+            const rec = nx.Store.get(connectorId);
+            if (!rec || rec.usage === 'off') throw new Error('An assigned Puzzle connector is unavailable; reassign it before allowing this app.');
+            const consentKey = 'nexus_app_connector_consent_v1:' + encodeURIComponent(appId) + ':' + encodeURIComponent(connectorId);
+            if (localStorage.getItem(consentKey) !== '1') {
+              const allow = window.confirm('Allow published Quantum App ' + appId + ' to use ' + rec.name + ' (' + slot.toUpperCase() + ')?');
+              if (!allow) throw new Error('Connector access was not approved for this app.');
+              localStorage.setItem(consentKey, '1');
+            }
+          }
+        }
+        if (hasNexusRoute(apiMod, slot, data.connector)) {
+          if (!nx || typeof nx.requestAssigned !== 'function') throw new Error('Nexus Connectors broker is unavailable');
+          result = await nx.requestAssigned({
+            moduleId:apiMod, kind:slot, tool:TOOL_OF[apiMod] || 'chat',
+            connector:data.connector, method,
+            path:data.path || '', headers:data.headers, body:data.body, timeout:data.timeout
+          });
+        } else {
+          if (!founderFallbackAllowed(apiMod, slot)) throw new Error('No automatic Founder fallback is permitted. Assign a Nexus connector or explicitly authorize “Return to Founder” in Nexus Connectors.');
+          result = await requestFounderFallback(apiMod, slot, data, method);
+        }
+        reply({ type:'OPENQ_API_RESULT', id:data.id, ok:true, status:result.status, headers:result.headers, text:result.text, source:result.source, connector:result.connector });
+      } catch (error) { reply({ type:'OPENQ_API_RESULT', id:data.id, ok:false, error:String(error.message || error) }); }
+    }
+  }
   window.addEventListener('message', e => {
     const d = e.data; if (!d?.type) return;
-    if (e.origin !== location.origin) return;
-    // Protocolo central QuOLab Nexus: acepta NEXUS_, OPENQ_ y QCOL_ durante la migración.
-    if (window.QuOLabNexusCore) Object.assign(d, window.QuOLabNexusCore.normalizeIncoming(d));
-    else if (typeof d.type === 'string' && /^(?:NEXUS|QCOL)_/.test(d.type)) d.type = 'OPENQ_' + d.type.replace(/^(?:NEXUS|QCOL)_/, '');
-    if (typeof d.key === 'string' && d.key.indexOf('qcol_') === 0) d.key = 'openq_' + d.key.slice(5);
+    if (d.type === 'NEXUS_MODULE_BUILD') {
+      const puzzle = iframes['quantum-puzzle'];
+      const studio = puzzle && puzzle.contentDocument && puzzle.contentDocument.getElementById('studioIframe');
+      const topLevelModule = Object.values(iframes).some(frame => frame && frame.contentWindow === e.source);
+      const nestedStudio = !!studio && e.source === studio.contentWindow;
+      const relayedStudio = !!d.__nexusNestedBuild && !!puzzle && e.source === puzzle.contentWindow;
+      if (!topLevelModule && !nestedStudio && !relayedStudio) return;
+      if (topLevelModule) { const frame = Object.values(iframes).find(item => item && item.contentWindow === e.source); if (frame) frame.dataset.nexusBuildSeen = '1'; }
+      if (nestedStudio) studio.dataset.nexusBuildSeen = '1';
+      if (relayedStudio && studio) studio.dataset.nexusBuildSeen = '1';
+      const sourceFrame = Object.values(iframes).find(frame => frame && frame.contentWindow === e.source);
+      if (String(d.build || '') !== NEXUS_BUILD) {
+        if (sourceFrame && sourceFrame.dataset.nexusBuildRetry === '1') {
+          let shellReloaded = false;
+          try {
+            const retryKey = 'quolab_nexus_build_shell_reload';
+            if (!sessionStorage.getItem(retryKey)) {
+              sessionStorage.setItem(retryKey, '1');
+              const next = new URL(location.href);
+              next.searchParams.set('nexus_cb', String(Date.now()));
+              location.replace(next.href);
+              shellReloaded = true;
+            }
+          } catch (_) {}
+          if (!shellReloaded) notify('Version mismatch persists in ' + String(d.module || 'module') + '. Close and reopen QuOLab Nexus to refresh the complete application.');
+        } else {
+          if (sourceFrame) sourceFrame.dataset.nexusBuildRetry = '1';
+          notify('Nexus module build mismatch: ' + String(d.module || 'module') + '. Refreshing the module, then the shell if needed.');
+          try { e.source.postMessage({ type:'NEXUS_BUILD_MISMATCH', build:NEXUS_BUILD, module:d.module || '' }, location.origin); } catch (_) {}
+        }
+      } else {
+        if (sourceFrame) delete sourceFrame.dataset.nexusBuildRetry;
+        try { sessionStorage.removeItem('quolab_nexus_build_shell_reload'); } catch (_) {}
+        try { e.source.postMessage({ type:'NEXUS_BUILD_OK', build:NEXUS_BUILD }, location.origin); } catch (_) {}
+      }
+      return;
+    }
+    // Sandboxed published apps have an opaque origin ("null"). Only broker
+    // messages are admitted from them; handleModuleMsg verifies the exact iframe.
+    const opaqueBrokerMessage = e.origin === 'null' && ['OPENQ_API_REQUEST','OPENQ_GET_API_ROUTES','OPENQ_AI_CHAT','OPENQ_API_REGISTER'].includes(d.type);
+    if (e.origin !== location.origin && !opaqueBrokerMessage) return;
+    // Canonicalize legacy module messages, then adapt them for the shell's established handlers.
+    if (window.QuOLabNexusCore) {
+      Object.assign(d, window.QuOLabNexusCore.normalizeIncoming(d));
+      d.type = window.QuOLabNexusCore.legacyType(d.type);
+    }
+
+    // Researcher is intentionally lightweight and may announce readiness before
+    // the shell's optional protocol-core script finishes loading. Accept all
+    // three protocol spellings so an early READY event cannot be discarded.
+    if (['OPENQ_RESEARCH_READY','QUOLAB_RESEARCH_READY','NEXUS_RESEARCH_READY'].includes(d.type)) {
+      const frame = iframes['circuit-researcher'];
+      if (!frame || e.source !== frame.contentWindow) return;
+      frame.dataset.researchReady = '1';
+      if (window.__QUOLAB_RESEARCH_STANDALONE_PENDING) {
+        try { frame.contentWindow.postMessage({ type:'QUOLAB_RESEARCH_RESET_STANDALONE' }, location.origin); } catch (_) {}
+        window.__QUOLAB_RESEARCH_STANDALONE_PENDING = false;
+      }
+      const pending = window.__QUOLAB_PENDING_RESEARCH;
+      if (pending && pending.payload) {
+        try {
+          frame.contentWindow.postMessage(pending.payload, location.origin);
+          clearTimeout(pending.timeout);
+          window.__QUOLAB_PENDING_RESEARCH = null;
+        } catch (_) {}
+      }
+      return;
+    }
+
+    // API/AI broker: these messages must be dispatched explicitly. Without this
+    // bridge, tool requests wait for their timeout even when the HF Space is healthy.
+    if (['OPENQ_API_REGISTER','OPENQ_GET_API_ROUTES','OPENQ_API_REQUEST','OPENQ_AI_CHAT'].includes(d.type)) {
+      void handleModuleMsg(e, d);
+      return;
+    }
 
     // Enrutador central: las órdenes y respuestas de App Studio atraviesan index.html.
     if (d.type === 'OPENQ_STUDIO_COMMAND' || d.type === 'NEXUS_STUDIO_COMMAND') {
@@ -1211,56 +1561,206 @@ class QuOLabNexusConfigSyncReader {
       return;
     }
 
-    if (d.type === 'OPENQ_OPEN_NB_EXPOSITION') {
-      nav('architect-pro');
-      { const nid = d.nb && (d.nb.id || d.nb.repo_id || d.nb.nbId) || d.id || d.nbId;
-        if (nid) { const ttl = (d.nb && (d.nb.title || d.nb.name)) || ''; _shareCtx = { hash: _withSlug('notebook/' + nid, ttl), title: ttl }; _setHash(_shareCtx.hash); _updateShareFab(); try { document.title = (ttl ? ttl + ' · ' : '') + 'Quolab'; } catch (e) {} } }
-      const sendExpo = () => {
-        const nbFrame = iframes['architect-pro'];
-        if (nbFrame && nbFrame.contentWindow && nbFrame.contentDocument &&
-            nbFrame.contentDocument.readyState === 'complete') {
-          try {
-            nbFrame.contentWindow.postMessage(d, '*');
-            return true;
-          } catch(err) { return false; }
+    if (d.type === 'OPENQ_OPEN_CIRCUIT_RESEARCH') {
+      // Allow any registered QuOLab tool iframe to launch research and receive its result.
+      const requestedReturn = String(d.returnTo || '');
+      const directReturn = requestedReturn && iframes[requestedReturn] && iframes[requestedReturn].contentWindow === e.source
+        ? requestedReturn : null;
+      const returnTo = directReturn || Object.keys(iframes).find(name => name !== 'circuit-researcher' &&
+        iframes[name] && iframes[name].contentWindow === e.source) || moduleOf(e.source);
+      if (!returnTo || returnTo === 'circuit-researcher' || !iframes[returnTo] ||
+          !d.circuit || typeof d.circuit !== 'object') { /*SH-VISIBLE-REJECT*/ notify('Circuit Researcher could not open: ' + (!d.circuit ? 'the calling tool sent no circuit.' : 'the calling tool could not be identified.')); return; }
+      window.__QUOLAB_RESEARCH_RETURN = { screen: returnTo, cellId: d.cellId || null, openedAt: Date.now() };
+      window.__QUOLAB_RESEARCH_HANDOFF_PENDING = true;
+      nav('circuit-researcher');
+      const researcherFrame = iframes['circuit-researcher'];
+      const payload = {type:'QUOLAB_RESEARCH_CIRCUIT',source:d.source||'QuOLab Nexus',returnTo,cellId:d.cellId||null,circuit:d.circuit,sourceCode:typeof d.sourceCode==='string'?d.sourceCode:null,importWarnings:Array.isArray(d.importWarnings)?d.importWarnings:[]};
+      if (researcherFrame && researcherFrame.dataset.researchReady === '1') {
+        try { researcherFrame.contentWindow.postMessage(payload, location.origin); }
+        catch (_) { notify('Circuit Researcher is ready but could not receive the circuit. Reopen it and retry.'); }
+      } else {
+        const pending = { payload, timeout: null };
+        pending.timeout = setTimeout(() => {
+          if (window.__QUOLAB_PENDING_RESEARCH === pending) {
+            window.__QUOLAB_PENDING_RESEARCH = null;
+            notify('Circuit Researcher did not confirm readiness. The source circuit remains unchanged.');
+          }
+        }, 12000);
+        window.__QUOLAB_PENDING_RESEARCH = pending;
+      }
+      return;
+    }
+    if (d.type === 'QUOLAB_RESEARCH_RETURN_SAVE') {
+      const researcherFrame = iframes['circuit-researcher'];
+      if (!researcherFrame || e.source !== researcherFrame.contentWindow) return;
+      const ctx = window.__QUOLAB_RESEARCH_RETURN;
+      if (!ctx || !ctx.screen || ctx.screen === 'circuit-researcher' || !iframes[ctx.screen]) { notify('No calling tool is available to return to.'); return; }
+      const snapshot = d.snapshot && typeof d.snapshot === 'object' ? d.snapshot : null;
+      if (!snapshot) return;
+      const researcherCircuit = snapshot.circuit && Array.isArray(snapshot.circuit.gates) ? snapshot.circuit : null;
+      const circuitData = researcherCircuit ? {
+        qubits: Math.max(1, Number(researcherCircuit.n) || 1),
+        gates: researcherCircuit.gates.map((g, i) => {
+          const controls = Array.isArray(g.c) ? g.c.map(Number) : [];
+          const targets = Array.isArray(g.t) ? g.t.map(Number) : [];
+          const item = { id:String(g.g || g.name || '').toUpperCase(), uid:i+1 };
+          if (Array.isArray(g.p) && g.p.length) item.params=g.p.slice();
+          if (controls.length && targets.length) { item.controls=controls; item.targets=targets; item.q=controls[0]; item.q2=targets[0]; if(controls.length>1)item.q3=controls[1]; }
+          else if(targets.length>1){item.qs=targets;item.q=targets[0];item.q2=targets[1];if(targets.length>2)item.q3=targets[2];}
+          else if(targets.length===1)item.q=targets[0];
+          if(g.matrix)item.matrix=g.matrix;
+          return item;
+        })
+      } : null;
+      const record = { ...snapshot, source: ctx.screen, cellId: ctx.cellId, circuitData, savedAt: snapshot.savedAt || new Date().toISOString() };
+      try {
+        const key = 'quolab_circuit_research_sessions';
+        const list = JSON.parse(localStorage.getItem(key) || '[]');
+        list.unshift(record); localStorage.setItem(key, JSON.stringify(list.slice(0,50)));
+      } catch (_) {}
+      const target = iframes[ctx.screen];
+      if (!target || !target.contentWindow) { notify('Research saved, but the original tool is not available.'); return; }
+      navigateResearchReturn(ctx.screen);
+      try { target.contentWindow.postMessage({ type:'OPENQ_RESEARCH_RETURN', snapshot:record, circuitData, cellId:ctx.cellId, source:ctx.screen }, location.origin); } catch (_) {}
+      notify('Research saved. Returned to ' + ctx.screen + '.');
+      window.__QUOLAB_RESEARCH_RETURN = null;
+      return;
+    }
+    if (d.type === 'QUOLAB_RESEARCH_BACK') { /*SH-BACK*/
+      const rf = iframes['circuit-researcher'];
+      if (!rf || e.source !== rf.contentWindow) return;
+      const bctx = window.__QUOLAB_RESEARCH_RETURN;
+      if (bctx && bctx.screen && bctx.screen !== 'circuit-researcher' && iframes[bctx.screen]) navigateResearchReturn(bctx.screen); else navigateResearchReturn('home');
+      window.__QUOLAB_RESEARCH_RETURN = null;
+      return;
+    }
+    if (d.type === 'QUOLAB_RESEARCH_LOADED') {
+      if (e.source !== (iframes['circuit-researcher'] && iframes['circuit-researcher'].contentWindow)) return;
+      if (!d.ok) notify('Circuit Researcher: '+String(d.error||'Circuit could not be loaded').slice(0,180));
+      else notify('Circuit loaded in Quantum Circuit Researcher');
+      return;
+    }
+    if (d.type === 'OPENQ_NOTEBOOK_EXPOSITION_RENDERED') {
+      const pending = window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION;
+      const notebookFrame = iframes['architect-pro'];
+      if (pending && e.source === (notebookFrame && notebookFrame.contentWindow) &&
+          d.transferId === pending.transferId) {
+        clearInterval(pending.timer);
+        window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION = null;
+        if (d.ok === true && Number(d.cells) > 0) {
+          console.log('✅ Quantum Notebook confirmó el renderizado de ' + d.cells + ' celdas en modo exposición.');
+        } else {
+          notify('Quantum Notebook recibió el proyecto, pero no pudo representar sus celdas. Revisa el contenido del notebook.');
         }
-        return false;
-      };
+      }
+      return;
+    }
 
-      let attempts = 0;
-      const retry = setInterval(() => {
-        attempts++;
-        if (sendExpo()) {
-          clearInterval(retry);
-          console.log('✅ Notebook exposition enviado al iframe');
-        } else if (attempts > 40) {
-          clearInterval(retry);
-          console.warn('❌ No se pudo enviar el notebook al iframe tras 10s');
+    if (d.type === 'OPENQ_OPEN_NB_EXPOSITION') {
+      const nb = d.nb;
+      if (!nb || !Array.isArray(nb.cells) || nb.cells.length === 0) {
+        notify('Projects envió un notebook vacío o sin celdas. No se abrirá una pantalla en blanco.');
+        return;
+      }
+      const previous = window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION;
+      if (previous && previous.timer) clearInterval(previous.timer);
+      nav('architect-pro');
+      { const nid = nb.id || nb.repo_id || nb.nbId || d.id || d.nbId;
+        if (nid) { const ttl = nb.title || nb.name || ''; _shareCtx = { hash: _withSlug('notebook/' + nid, ttl), title: ttl }; _setHash(_shareCtx.hash); _updateShareFab(); try { document.title = (ttl ? ttl + ' · ' : '') + 'Quolab'; } catch (e) {} } }
+      const transferId = 'expo-' + Date.now() + '-' + Math.random().toString(36).slice(2,9);
+      const pending = { transferId, attempts: 0, lastSentAt: 0, timer: null };
+      window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION = pending;
+      pending.timer = setInterval(() => {
+        if (window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION !== pending) {
+          clearInterval(pending.timer);
+          return;
+        }
+        pending.attempts++;
+        const notebookFrame = iframes['architect-pro'];
+        if (notebookFrame && notebookFrame.isConnected && notebookFrame.contentWindow &&
+            notebookFrame.contentDocument && notebookFrame.contentDocument.readyState === 'complete' &&
+            (!pending.lastSentAt || Date.now() - pending.lastSentAt >= 1250)) {
+          try {
+            notebookFrame.contentWindow.postMessage({ ...d, __qnTransferId: transferId }, location.origin);
+            pending.lastSentAt = Date.now();
+          } catch (error) {
+            console.warn('Quantum Notebook handoff attempt failed:', error);
+          }
+        }
+        if (pending.attempts >= 48) {
+          clearInterval(pending.timer);
+          if (window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION === pending) {
+            window.__QUOLAB_PENDING_NOTEBOOK_EXPOSITION = null;
+            notify('Quantum Notebook did not confirm the project load. The notebook was not marked as opened.');
+            console.error('Notebook exposition handoff timed out:', { transferId, title: nb.title || nb.name, cells: nb.cells.length });
+          }
         }
       }, 250);
       return;
     }
 
-    if (d.type === 'OPENQ_OPEN_ARCHITECT_EDIT') {
-      nav('architect');
-      const sendToArchitect = () => {
-        const archFrame = iframes['architect'];
-        if (archFrame && archFrame.contentWindow && archFrame.contentDocument &&
-            archFrame.contentDocument.readyState === 'complete') {
+    // Route existing Projects notebooks into Quantum Notebook edit mode.
+    if (d.type === 'OPENQ_OPEN_NB_EDIT' && d.nb && typeof d.nb === 'object') {
+      const nb = Object.assign({}, d.nb);
+      const repoId = d.repoId || nb.repoId || nb.id || nb.repo_id || nb.nbId;
+      if (repoId) { nb.id = repoId; nb.repo_id = repoId; }
+      nav('architect-pro');
+      const sendEdit = () => {
+        const frame = iframes['architect-pro'];
+        if (frame && frame.contentWindow && frame.contentDocument &&
+            frame.contentDocument.readyState === 'complete') {
           try {
-            archFrame.contentWindow.postMessage(d, '*');
+            frame.contentWindow.postMessage({ type:'OPENQ_LOAD_NB', nb:nb, expositionMode:false }, location.origin);
             return true;
-          } catch(err) { return false; }
+          } catch (err) { return false; }
         }
         return false;
       };
       let attempts = 0;
       const retry = setInterval(() => {
         attempts++;
-        if (sendToArchitect()) {
-          clearInterval(retry);
-        } else if (attempts > 40) {
-          clearInterval(retry);
+        if (sendEdit() || attempts > 80) clearInterval(retry);
+      }, 250);
+      return;
+    }
+
+    if (d.type === 'OPENQ_ARCHITECT_EDIT_READY') {
+      const pending = window.__QUOLAB_PENDING_EDIT_HANDOFF;
+      if (e.source === (iframes['architect'] && iframes['architect'].contentWindow) &&
+          pending && d.handoffId === pending.handoffId) {
+        clearInterval(pending.timer);
+        window.__QUOLAB_PENDING_EDIT_HANDOFF = null;
+      }
+      return;
+    }
+    if (d.type === 'OPENQ_CIRCUIT_RETURNED') {
+      const pending = window.__QUOLAB_PENDING_NOTEBOOK_RETURN;
+      if (e.source === (iframes['architect-pro'] && iframes['architect-pro'].contentWindow) &&
+          pending && d.handoffId === pending.handoffId) {
+        clearInterval(pending.timer);
+        window.__QUOLAB_PENDING_NOTEBOOK_RETURN = null;
+      }
+      return;
+    }
+
+    if (d.type === 'OPENQ_OPEN_ARCHITECT_EDIT') {
+      nav('architect');
+      const handoffId = 'edit-' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+      const pending = { handoffId, payload: { ...d, handoffId }, attempts: 0, timer: null };
+      window.__QUOLAB_PENDING_EDIT_HANDOFF = pending;
+      pending.timer = setInterval(() => {
+        pending.attempts++;
+        const frame = iframes['architect'];
+        if (frame && frame.contentWindow && frame.contentDocument &&
+            frame.contentDocument.readyState === 'complete') {
+          try { frame.contentWindow.postMessage(pending.payload, location.origin); } catch (_) {}
+        }
+        if (pending.attempts >= 40) {
+          clearInterval(pending.timer);
+          if (window.__QUOLAB_PENDING_EDIT_HANDOFF === pending) {
+            window.__QUOLAB_PENDING_EDIT_HANDOFF = null;
+            notify('Open Lab did not confirm the Notebook editing session. Reopen the circuit cell and try again.');
+          }
         }
       }, 250);
       return;
@@ -1268,24 +1768,22 @@ class QuOLabNexusConfigSyncReader {
 
     if (d.type === 'OPENQ_CIRCUIT_RETURN') {
       nav('architect-pro');
-      const sendToNB = () => {
-        const nbFrame = iframes['architect-pro'];
-        if (nbFrame && nbFrame.contentWindow && nbFrame.contentDocument &&
-            nbFrame.contentDocument.readyState === 'complete') {
-          try {
-            nbFrame.contentWindow.postMessage(d, '*');
-            return true;
-          } catch(err) { return false; }
+      const handoffId = 'return-' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+      const pending = { handoffId, payload: { ...d, handoffId }, attempts: 0, timer: null };
+      window.__QUOLAB_PENDING_NOTEBOOK_RETURN = pending;
+      pending.timer = setInterval(() => {
+        pending.attempts++;
+        const frame = iframes['architect-pro'];
+        if (frame && frame.contentWindow && frame.contentDocument &&
+            frame.contentDocument.readyState === 'complete') {
+          try { frame.contentWindow.postMessage(pending.payload, location.origin); } catch (_) {}
         }
-        return false;
-      };
-      let attempts = 0;
-      const retry = setInterval(() => {
-        attempts++;
-        if (sendToNB()) {
-          clearInterval(retry);
-        } else if (attempts > 40) {
-          clearInterval(retry);
+        if (pending.attempts >= 40) {
+          clearInterval(pending.timer);
+          if (window.__QUOLAB_PENDING_NOTEBOOK_RETURN === pending) {
+            window.__QUOLAB_PENDING_NOTEBOOK_RETURN = null;
+            notify('Quantum Notebook did not confirm the returned circuit. Your Open Lab circuit remains open.');
+          }
         }
       }, 250);
       return;
@@ -1314,6 +1812,10 @@ class QuOLabNexusConfigSyncReader {
     if (d.type === 'OPENQ_SAVE') {
       const val = typeof d.val === 'object' ? JSON.stringify(d.val) : d.val;
       localStorage.setItem(d.key, val);
+      if (['openq_colab_url','qcol_colab_url','nexus_colab_url'].includes(d.key)) {
+        const engineValue = String(val || '').trim();
+        if (engineValue) { localStorage.setItem('openq_colab_url', engineValue); localStorage.setItem('qcol_colab_url', engineValue); localStorage.setItem('nexus_colab_url', engineValue); }
+      }
       const CONFIG_KEYS = {
           'openq_colab_url': 'colab_url',
           'openq_mistral_key': 'mistral_key',
@@ -1394,10 +1896,8 @@ class QuOLabNexusConfigSyncReader {
   function sendCfg(src) {
     try {
       const compilerUrl = String(
-        (window.configSync && window.configSync.getConfig('colab_url')) ||
-        localStorage.getItem('qcol_colab_url') ||
-        localStorage.getItem('openq_colab_url') ||
-        ''
+        (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl && window.QuOLabNexusCore.getEngineUrl()) ||
+        (window.configSync && window.configSync.getConfig('colab_url')) || ''
       ).trim();
       src.postMessage({
         type: 'OPENQ_CONFIG',
@@ -1430,6 +1930,16 @@ class QuOLabNexusConfigSyncReader {
     _backing = true; try { nav(prev); } finally { _backing = false; }
   }
 
+  // Returning from Researcher is a completion of the handoff, not a new
+  // navigation history entry. Remove the source entry and avoid leaving a
+  // stale Researcher screen behind the tool that was just restored.
+  function navigateResearchReturn(target) {
+    const destination = target || 'home';
+    if (_navStack.length && _navStack[_navStack.length - 1] === destination) _navStack.pop();
+    _backing = true;
+    try { nav(destination); } finally { _backing = false; }
+  }
+
   function nav(screen) {
     const s = screen.replace(/_/g, '-');
     const currentActive = document.querySelector('.screen.active');
@@ -1446,6 +1956,23 @@ class QuOLabNexusConfigSyncReader {
     const el = document.getElementById('screen-' + s);
     if (el) { el.classList.add('active'); }
     window.scrollTo(0, 0);
+    if (s === 'circuit-researcher') {
+      if (window.__QUOLAB_RESEARCH_HANDOFF_PENDING) {
+        window.__QUOLAB_RESEARCH_HANDOFF_PENDING = false;
+      } else {
+        window.__QUOLAB_RESEARCH_RETURN = null;
+        const stale = window.__QUOLAB_PENDING_RESEARCH;
+        if (stale && stale.timeout) clearTimeout(stale.timeout);
+        window.__QUOLAB_PENDING_RESEARCH = null;
+        const rf = iframes['circuit-researcher'];
+        if (rf && rf.dataset.researchReady === '1') {
+          try { rf.contentWindow.postMessage({ type:'QUOLAB_RESEARCH_RESET_STANDALONE' }, location.origin); } catch (_) {}
+          window.__QUOLAB_RESEARCH_STANDALONE_PENDING = false;
+        } else {
+          window.__QUOLAB_RESEARCH_STANDALONE_PENDING = true;
+        }
+      }
+    }
     if (s !== 'home') loadModule(s);
     if (!_routing) { _shareCtx = null; _setHash((s === 'home' || NO_LINK.includes(s)) ? '' : s); try { document.title = 'Quolab'; } catch (e) {} }
     _updateShareFab();
@@ -1765,17 +2292,39 @@ class QuOLabNexusConfigSyncReader {
     const iframe = document.createElement('iframe');
     iframe.className = 'module-iframe';
     iframe.setAttribute('data-openq', screen);
-    iframe.src = file + '?v=' + Date.now();
+    // Register the frame before it can execute child scripts. The Nexus API
+    // broker identifies senders through this map, so waiting for onload drops
+    // early connector registration messages on slower desktop connections.
+    iframes[screen] = iframe;
+    iframe.src = file + '?v=' + encodeURIComponent(NEXUS_BUILD) + '&cb=' + Date.now();
     iframe.onload = () => {
-      iframes[screen] = iframe;
       attachKeys(iframe);
+      // Build confirmation is diagnostic only. A slow module must not be
+      // reloaded while it is still initializing: doing so can leave its
+      // workspace blank and interrupt its first render on desktop.
       setTimeout(() => {
-          sendCfg(iframe.contentWindow);
-          iframe.contentWindow.postMessage({ type: 'OPENQ_USER_UPDATE', user: curUser }, '*');
-          iframe.contentWindow.postMessage({ type: 'OPENQ_USER', user: curUser }, '*');
+        if (iframes[screen] !== iframe || iframe.dataset.nexusBuildSeen === '1' || !iframe.isConnected) return;
+        console.warn('Nexus module has not confirmed its build yet:', screen);
+      }, 5000);
+      setTimeout(() => {
+          // Desktop navigation can remove a just-loaded iframe before this delayed
+          // handshake runs. Never post to a detached frame or a replacement route.
+          if (iframes[screen] !== iframe || !iframe.isConnected) return;
+          const target = iframe.contentWindow;
+          if (!target) return;
+          try {
+            sendCfg(target);
+            target.postMessage({ type: 'OPENQ_USER_UPDATE', user: curUser }, '*');
+            target.postMessage({ type: 'OPENQ_USER', user: curUser }, '*');
+          } catch (error) {
+            console.warn('Nexus module handshake skipped after iframe teardown:', error);
+          }
       }, 300);
     };
-    iframe.onerror = () => { wrap.innerHTML = renderPH(screen); };
+    iframe.onerror = () => {
+      if (iframes[screen] === iframe) delete iframes[screen];
+      wrap.innerHTML = renderPH(screen);
+    };
     wrap.innerHTML = `<div class="module-placeholder">
       <div style="width:36px;height:36px;border:3px solid rgba(0,136,255,.2);border-top-color:var(--bl);border-radius:50%;animation:sp .8s linear infinite;margin-bottom:.8rem;"></div>
       <div style="font-family:var(--orb);font-size:.65rem;color:var(--mu);letter-spacing:.1em;">LOADING...</div>
@@ -1789,11 +2338,13 @@ class QuOLabNexusConfigSyncReader {
       projects:       { icon:'📂', title:'PROJECTS',              desc:'Explore and run lab notebooks.' },
       architect:      { icon:'⚙️', title:'QUANTUM OPEN LAB',    desc:'Visual quantum circuit editor with real Python execution (Qiskit).' },
       'architect-pro':{ icon:'📓', title:'QUANTUM NOTEBOOK',       desc:'Create and edit complete quantum notebooks. Export to .ipynb. Only founders and administrators can publish to Projects.' },
-      library:        { icon:'📚', title:'LIBRARY AND TUTORIALS',  desc:'Videos, PDFs and educational notebooks.' },
+      'nexus-connectors':{ icon:'🔌', title:'NEXUS CONNECTORS', desc:'Connect AI providers, external hardware, cloud storage and optional local connectors.' },
       account:        { icon:'👤', title:'MY ACCOUNT',              desc:'Your profile and saved circuits.' },
       founder:        { icon:'👑', title:'FOUNDER PANEL',         desc:'Ecosystem configuration and management.' },
       help:           { icon:'❓', title:'HELP',                  desc:'Ecosystem usage guide.' },
       'quantum-puzzle':{ icon:'🧩', title:'QUANTUM PUZZLE',        desc:'Quantum app store: run real programs on the compiler without installation.' },
+      'quantum-app-studio':{ icon:'🧪', title:'QUANTUM APP STUDIO', desc:'Create and manage specialized quantum applications.' },
+      'circuit-researcher':{ icon:'⚛', title:'QUANTUM CIRCUIT RESEARCHER', desc:'Explore ideal quantum circuit evolution, Bloch vectors and mathematical operations step by step.' },
     };
     const i = info[screen] || { icon:'📦', title:'MODULE', desc:'' };
     return `<div class="module-placeholder">
@@ -1856,16 +2407,10 @@ class QuOLabNexusConfigSyncReader {
         desc:'Create and edit complete quantum notebooks. Export to .ipynb. Only founders and administrators review before publishing to Projects. It combines with Quantum Open Lab in circuit cells to create quantum algorithms without needing to program.',
         delay:.15, show:true, locked: false,
       },
+
       {
-        screen:'library',
-        icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="#00ccff" stroke-width="1.5"/>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" stroke="#00ccff" stroke-width="1.5"/>
-          <path d="M8 7h8M8 11h8M8 15h5" stroke="#00ccff" stroke-width="1"/>
-        </svg>`,
-        title:'LIBRARY AND TUTORIALS', badge:'', badgeTxt:'',
-        desc:'Educational resources: interactive tutorials, PDFs and videos on quantum computing from fundamentals to advanced algorithms.',
-        delay:.2, show:true,
+        screen:'circuit-researcher', icon:'⚛', title:'QUANTUM CIRCUIT RESEARCHER', badge:'badge-new', badgeTxt:'RESEARCH',
+        desc:'Inspect every circuit layer with synchronized Bloch spheres, state vectors, operator matrices and ideal noiseless evolution.', delay:.2, show:true,
       },
       {
         screen: curUser ? 'account' : null,
@@ -1899,6 +2444,7 @@ class QuOLabNexusConfigSyncReader {
         desc:'Quolab ecosystem control panel. Users, compiler, AI and GitHub.',
         delay:.3, show: isF,
       },
+      { screen:'nexus-connectors', icon:'🔌', title:'NEXUS CONNECTORS', badge:'', badgeTxt:'', desc:'Manage external AI, CPU/QPU hardware, cloud storage APIs and optional local connectors with encrypted credentials and card-based tool routing.', delay:.38, show:true },
       {
         screen:'help',
         icon:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -1908,6 +2454,12 @@ class QuOLabNexusConfigSyncReader {
         title:'HELP', badge:'', badgeTxt:'',
         desc:'Complete documentation, quick start guides and frequently asked questions about the Quolab ecosystem.',
         delay:.35, show:true,
+      },
+      {
+        screen:'quantum-app-studio',
+        icon:'🧪', title:'QUANTUM APP STUDIO', badge:'badge-new', badgeTxt:'STUDIO',
+        desc:'Create, customize and manage specialized quantum applications within the QuOLab ecosystem.',
+        delay:.42, show:true,
       },
       {
         screen:'quantum-puzzle',
@@ -2056,7 +2608,7 @@ class QuOLabNexusConfigSyncReader {
   function isAIAvailable() {
     // The multi-provider gateway keeps provider keys server-side in Supabase;
     // an empty browser-side key is expected and must not trigger demo mode.
-    return aiCfg.provider === 'gateway' || aiCfg.provider === 'deepseek' || (!!aiCfg.key && aiCfg.provider !== 'none');
+    return !!aiNexusRec() || aiCfg.provider === 'gateway' || aiCfg.provider === 'deepseek' || (!!aiCfg.key && aiCfg.provider !== 'none');
   }
 
   function setupAI() {
@@ -2065,12 +2617,21 @@ class QuOLabNexusConfigSyncReader {
     const txt = document.getElementById('ai-stxt');
     const lbl = document.getElementById('ai-prov-lbl');
     if (isAIAvailable()) {
-      if (dot) dot.className = 'ai-status-dot ok';
-      if (txt) txt.textContent = aiCfg.provider === 'gateway'
-        ? 'QNexusAi · multi-provider gateway · 7 tools'
-        : aiCfg.provider === 'deepseek'
-          ? 'QNexusAi · DeepSeek · 7 tools'
-          : 'QNexusAi active · 7 tools';
+      const nexusRec = aiNexusRec();
+      if (nexusRec) {
+        if (dot) dot.className = 'ai-status-dot ok';
+        const count = aiNexusRecs().length;
+        if (txt) txt.textContent = count > 1
+          ? 'QNexusAi · ' + count + ' AI APIs active · automatic failover'
+          : 'QNexusAi · Nexus connector · ' + nexusRec.name;
+      } else {
+        if (dot) dot.className = 'ai-status-dot ok';
+        if (txt) txt.textContent = aiCfg.provider === 'gateway'
+          ? 'QNexusAi · founder multi-provider gateway'
+          : aiCfg.provider === 'deepseek'
+            ? 'QNexusAi · founder DeepSeek'
+            : 'QNexusAi · founder provider active';
+      }
       if (lbl) lbl.textContent = '';
     } else {
       if (dot) dot.className = 'ai-status-dot';
@@ -2205,8 +2766,8 @@ class QuOLabNexusConfigSyncReader {
 
 
   // ═══════════════ QNexusAi: central orchestration and verified tool execution ═══════════════
-  const AI_SCREENS = ['projects','architect','architect-pro','library','help','quantum-puzzle','quantum-app-studio'];   // founder/account nunca
-  const AI_NAV_SCREENS = AI_SCREENS.filter(screen => screen !== 'quantum-app-studio');
+  const AI_SCREENS = ['projects','architect','architect-pro','nexus-connectors','help','quantum-puzzle','quantum-app-studio'];   // founder/account nunca
+  const AI_NAV_SCREENS = AI_SCREENS.slice();
   const AI_TARGET  = { architect: 'architect', notebook: 'architect-pro' };
   function aiOptGet(k) { try { const v = localStorage.getItem('openq_ai_' + k); return k === 'ctx' ? v !== '0' : v === '1'; } catch (e) { return k === 'ctx'; } }
   function aiOpt(k, on) { try { localStorage.setItem('openq_ai_' + k, on ? '1' : '0'); } catch (e) {} notify(on ? '👁 Context sharing enabled' : '👁 Context sharing disabled'); }
@@ -2244,34 +2805,52 @@ class QuOLabNexusConfigSyncReader {
     } else if (!aiOptGet('ctx')) {
       ctx.note='Optional conversation extras are disabled; sanitized operational tool state remains available.';
     }
-    return window.QuOLabNexusAgent ? window.QuOLabNexusAgent.collectContext(ctx, {consumeEventDelta:true}) : ctx;
+    const collected = window.QuOLabNexusAgent ? window.QuOLabNexusAgent.collectContext(ctx, {consumeEventDelta:true}) : ctx;
+    if (collected && Array.isArray(collected.tools) && collected.tools.some(tool => tool.id === 'quantum-app-studio' && tool.loaded)) collected.active_tool = 'quantum-app-studio';
+    else collected.active_tool = screen;
+    return collected;
   }
 
-  function inferAIContextTools(prompt, ctx) {
+  function inferAIContextTools(prompt, ctx, turn = 0) {
     const text = String(prompt || '').toLowerCase();
-    const ids = [];
-    const add = id => { if (AI_SCREENS.includes(id) && !ids.includes(id) && ids.length < 1) ids.push(id); };
-    const rules = [
-      ['architect-pro', /notebook|cuaderno|celda|ipynb|celdas|notebooks?/],
-      ['architect', /quantum open lab|circuit|circuito|qubit|qiskit|simulat|compil|bloch|ruido|noise/],
-      ['quantum-puzzle', /quantum puzzle|puzzle|challenge|desaf[ií]o|published app|aplicaci[oó]n publicada/],
-      ['quantum-app-studio', /app studio|studio|crear app|create app|editor de app|backend de app/],
-      ['projects', /project|proyecto|recurso|publicar recurso/],
-      ['library', /library|biblioteca|tutorial|pdf|video|material de estudio/],
-      ['help', /help|ayuda|documentaci[oó]n|c[oó]mo funciona|how does/]
+    const active = ctx?.active_tool || ctx?.user_context?.screen || ctx?.screen;
+    if (Number(turn) > 0 && AI_SCREENS.includes(active)) return [active];
+    const explicit = [
+      ['quantum-app-studio', /\bquantum app studio\b|\bapp studio\b|\bstudio\b|\bstudio de aplicaciones\b|\beditor de app\b/],
+      ['quantum-puzzle', /\bquantum puzzle\b|\bpuzzle\b|\bdesaf[ií]o\b|\bchallenge\b/],
+      ['nexus-connectors', /\bnexus connectors\b|\bconectores?\b|\bconnectors?\b|\bconector de ia\b/],
+      ['architect-pro', /\bquantum notebook\b|\bnotebook\b|\bcuaderno\b|\bceldas?\b|\bipynb\b/],
+      ['architect', /\bquantum open lab\b|\bquantum architect\b/],
+      ['projects', /\bprojects?\b|\bproyectos?\b|\bpublica(r|ci[oó]n) (este )?(proyecto|recurso)\b/],
+      ['help', /\bhelp\b|\bayuda\b|\bdocumentaci[oó]n\b/]
     ];
-    for (const [id, pattern] of rules) if (pattern.test(text)) add(id);
-    const active = ctx?.active_tool || ctx?.user_context?.screen;
-    const isContinuation = /CONTINUATION AND CHECKLIST|LAST ACTION RESULTS|FRESH LIVE CONTEXT/i.test(String(prompt || ''));
-    if (isContinuation && AI_SCREENS.includes(active)) return [active];
-    if (AI_SCREENS.includes(active) && ids.includes(active)) return [active];
-    if (!ids.length) add(AI_SCREENS.includes(active) ? active : 'help');
-    return ids.slice(0,1);
+    const mentioned = [];
+    for (const [id, pattern] of explicit) if (pattern.test(text) && !mentioned.includes(id)) mentioned.push(id);
+    if (mentioned.length) {
+      const result = [];
+      if (AI_SCREENS.includes(active) && active !== mentioned[0]) result.push(active);
+      result.push(mentioned[0]);
+      return [...new Set(result)].slice(0, 2);
+    }
+    const actionIntent = /\b(open|abre|abrir|create|crear|crea|build|construye|fix|arregla|corrige|run|ejecuta|execute|simula|simular|compile|compila|publish|publica|configure|configura|edit|edita|implementa|implement)\b/i.test(text);
+    if (actionIntent) {
+      const generic = [
+        ['architect-pro', /notebook|cuaderno|celda|ipynb/],
+        ['architect', /circuit|circuito|qubit|qiskit|simulat|compil|bloch|ruido|noise/],
+        ['quantum-puzzle', /reto|challenge|puzzle/],
+        ['quantum-app-studio', /app|aplicaci[oó]n/],
+        ['projects', /project|proyecto|recurso/]
+      ];
+      const scores = generic.map(([id, re]) => ({id, score:(text.match(new RegExp(re.source,'gi'))||[]).length})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+      if (scores.length) return [...new Set([...(AI_SCREENS.includes(active)?[active]:[]),scores[0].id])].slice(0,2);
+    }
+    if (/^\s*(explain|explica|qué es|que es|what is|define|defin(e|ición)|describe|describe)\b/i.test(text) || /\b(explain|explica|what is|qué es|que es|define)\b/i.test(text)) return ['help'];
+    return AI_SCREENS.includes(active) ? [active] : ['help'];
   }
 
-  function aiSystemExtra(ctx, prompt) {
+  function aiSystemExtra(ctx, prompt, turn = 0) {
     const catalog = Array.isArray(ctx?.tool_catalog) ? ctx.tool_catalog : [];
-    const selectedIds = inferAIContextTools(prompt, ctx);
+    const selectedIds = inferAIContextTools(prompt, ctx, turn);
     const allTools = Array.isArray(ctx?.tools) ? ctx.tools : [];
     const compactTools = allTools.filter(tool => selectedIds.includes(tool.id)).map(tool => ({
       id:tool.id,name:tool.tool_name||tool.name,loaded:tool.loaded,
@@ -2357,7 +2936,7 @@ Always end execution turns with TASK_STATUS: CONTINUE, COMPLETED or BLOCKED. COM
 
 Supported actions:
 - \`\`\`openq-action
-{"type":"nav","screen":"projects|architect|architect-pro|library|help|quantum-puzzle"}
+{"type":"nav","screen":"projects|architect|architect-pro|nexus-connectors|help|quantum-puzzle"}
 \`\`\`
 - \`\`\`openq-action
 {"type":"open_notebook|open_app","id":"ID_FROM_LIVE_CONTEXT"}
@@ -2381,17 +2960,29 @@ Supported actions:
 {"type":"noise","target":"architect|notebook","cellIndex":0,"engine":"both","shots":512,"noise":{"schema_version":"1.0","channels":[{"type":"depolarizing","p":0.01}]}}
 \`\`\`
 - \`\`\`openq-action
-{"type":"ui_action","screen":"projects|architect|architect-pro|library|help|quantum-puzzle|quantum-app-studio","operation":"click|fill|type|select|scroll|hover|key|drag","selector":"#grounded-control","value":"optional","key":"Enter","targetSelector":"#grounded-drop-target","deltaY":300}
+{"type":"ui_action","screen":"projects|architect|architect-pro|nexus-connectors|help|quantum-puzzle|quantum-app-studio","operation":"click|fill|type|select|scroll|hover|key|drag","selector":"#grounded-control","value":"optional","key":"Enter","targetSelector":"#grounded-drop-target","deltaY":300}
 \`\`\`
-Use module-specific manual instructions and live controls. Projects, Puzzle, nested App Studio, Library and Help are operated through visible UI. Never call private functions or bypass permissions. Preserve unrelated notebook cells. Save, run, export and publish are separate operations.
+Use module-specific manual instructions and live controls. Projects, Puzzle, nested App Studio, Nexus Connectors and Help are operated through visible UI. Never call private functions or bypass permissions. Preserve unrelated notebook cells. Save, run, export and publish are separate operations.
+
+When useful, you may append one fenced code block labeled nexus-buttons containing a JSON array of up to 6 user-clickable actions. Each item is {"label":"plain-text button label","action":"prompt","text":"message to send"} or {"label":"plain-text button label","action":"open","tool":"architect|architect-pro|quantum-puzzle|quantum-app-studio|nexus-connectors|projects"}. Use this format only for optional actions the user may want to click; never use it for automatic actions or to imply that anything has already been executed.
 
 CONTEXT (staged and size-limited): ${c}`;
   }
 
   function extractActions(text) {
-    const acts = []; const re = /```openq-action\s*([\s\S]*?)```/g;
-    const clean = String(text).replace(re, (m, body) => { try { const a = JSON.parse(body.trim()); if (validAIAction(a) && acts.length < 8) acts.push(a); } catch (e) {} return ''; }).trim();
-    return { text: clean, actions: acts };
+    const acts = [], rejected = [];
+    const re = /```openq-action\s*([\s\S]*?)```/g;
+    const clean = String(text).replace(re, (m, body) => {
+      const raw = body.trim();
+      try {
+        const action = JSON.parse(raw);
+        if (!validAIAction(action)) rejected.push({ raw: raw.slice(0, 1200), reason: 'Acción inválida: revisa tipo, campos requeridos, destino y permisos.' });
+        else if (acts.length >= 4) rejected.push({ raw: raw.slice(0, 1200), reason: 'Límite de 4 acciones por turno superado.' });
+        else acts.push(action);
+      } catch (_) { rejected.push({ raw: raw.slice(0, 1200), reason: 'JSON de acción mal formado.' }); }
+      return '';
+    }).trim();
+    return { text: clean, actions: acts, rejected };
   }
   function validAIAction(a) {
     if (!a || typeof a !== 'object') return false;
@@ -2543,7 +3134,22 @@ CONTEXT (staged and size-limited): ${c}`;
   async function execAIAction(a) {
     if (!validAIAction(a)) return { ok: false, message: 'Invalid action.' };
     switch (a.type) {
-      case 'nav': nav(a.screen); return { ok: true, message: 'Opened ' + a.screen + '.' };
+      case 'nav':
+        if (a.screen === 'quantum-app-studio') {
+          nav('quantum-puzzle');
+          for (let attempt = 0; attempt < 40; attempt++) {
+            const puzzleFrame = iframes['quantum-puzzle'];
+            const openStudio = puzzleFrame && puzzleFrame.contentWindow && puzzleFrame.contentWindow.openQuantumAppStudio;
+            if (typeof openStudio === 'function') {
+              openStudio.call(puzzleFrame.contentWindow);
+              return { ok: true, message: 'Opened Quantum App Studio through its supported Quantum Puzzle iframe route.' };
+            }
+            await waitFor(150);
+          }
+          return { ok: false, message: 'Quantum Puzzle loaded, but its supported App Studio opener was not available.' };
+        }
+        nav(a.screen);
+        return { ok: true, message: 'Opened ' + a.screen + '.' };
       case 'open_notebook': location.hash = 'notebook/' + a.id; return { ok: true, message: 'Opening notebook ' + a.id + '.' };
       case 'open_app': location.hash = 'app/' + a.id; return { ok: true, message: 'Opening app ' + a.id + '.' };
       case 'add_cell': case 'open_circuit_editor': case 'set_code': case 'set_markdown': case 'run': case 'noise': return await dispatchToolCommand(a.target, a);
@@ -2615,15 +3221,18 @@ CONTEXT (staged and size-limited): ${c}`;
     const cells=ctx?.user_context?.module?.cells||ctx?.module?.cells||[];
     return Array.isArray(cells)&&cells.some(x=>String(x.output||x.result||'').trim()||(Array.isArray(x.outputs)&&x.outputs.some(v=>String(v||'').trim())));
   }
-  async function sendAI(){
-    if(!cmEditor)return;
-    const msg=cmEditor.state.doc.toString().trim();if(!msg)return;
-    cmEditor.dispatch({changes:{from:0,to:cmEditor.state.doc.length,insert:''}});
+  async function sendAI(promptText){
+    const suppliedText = typeof promptText === 'string';
+    if(aiTaskInProgress || (!cmEditor && !suppliedText))return;
+    const msg=(suppliedText ? promptText : cmEditor.state.doc.toString()).trim();if(!msg)return;
+    aiTaskInProgress=true;
+    founderFallbackApprovedForCurrentTask = false;
+    if (!suppliedText) cmEditor.dispatch({changes:{from:0,to:cmEditor.state.doc.length,insert:''}});
     addAIMsg(msg,'usr');document.getElementById('ai-loading').classList.add('show');
     let reply='';
     if(isAIAvailable()){
       try{
-        let ctx=await gatherAIContext(),previous='',finalText='',finished=false,blocked=false;
+        let ctx=await gatherAIContext(),previous='',finalText='',finished=false,blocked=false,noActionTurns=0;
         const executionTask=isExecutionRequest(msg),maxTurns=executionTask?24:1;
         let lastExecution={ok:true,results:[]},evidence=[];
         for(let turn=0;turn<maxTurns;turn++){
@@ -2632,15 +3241,19 @@ CONTEXT (staged and size-limited): ${c}`;
             'USER REQUEST (preserve the full scope):\n'+msg,
             turn?'CONTINUATION AND CHECKLIST:\n'+previous:'',
             turn?'LAST ACTION RESULTS: '+JSON.stringify(lastExecution.results||[]):'',
-            'FRESH LIVE CONTEXT: use the current structured CONTEXT supplied in the system instructions; do not rely on stale prior context.',
+            
             executionTask?'Continue the same task. Maintain an explicit checklist of every requested acceptance criterion. Inspect, act, verify, correct and continue. Move between modules yourself. No agents or handoffs exist. Do not repeat successful actions.':'Answer directly; do not emit actions unless the user explicitly requests an operation.',
-            'If needed, emit up to 3 valid actions (including tool_call for a documented callable module function), each inside its own fenced code block labeled openq-action. Use TASK_STATUS: CONTINUE until all criteria are verified. COMPLETED requires TASK_EVIDENCE grounded in fresh context. Use BLOCKED only for a concrete blocker. Questions are completed directly.'
+            'If needed, emit up to 4 valid actions (including tool_call for a documented callable module function), each inside its own fenced code block labeled openq-action. Use TASK_STATUS: CONTINUE until all criteria are verified. COMPLETED requires TASK_EVIDENCE grounded in fresh context. Use BLOCKED only for a concrete blocker. Questions are completed directly.'
           ].filter(Boolean).join('\n\n');
-          const raw=await callAI(prompt,ctx,{historyLimit:0,systemSuffix:'\nTASK TURN: retain the original objective and checklist; work only on the next small batch. Never resend an action whose receipt is confirmed.'});
+          const raw=await callAI(prompt,ctx,{historyLimit:0,turn,execution:executionTask,temp:executionTask?0.2:undefined,systemSuffix:'\nTASK TURN: retain the original objective and checklist; work only on the next small batch. Never resend an action whose receipt is confirmed.'});
           window.QuOLabNexusAgent?.acknowledgeEventDelta(ctx?.event_delta?.to_sequence);
            const parsed=extractActions(raw);finalText=parsed.text||raw;const status=taskStatus(finalText);
+          finalText=finalText.replace(/^TASK_STATUS\\s*:\\s*(?:COMPLETED|CONTINUE|BLOCKED)\\s*$/gim,'').replace(/^TASK_EVIDENCE\\s*:\\s*.*$/gim,'').trim();
           if(parsed.actions.length){
-            lastExecution=await executeAIActionSequence(parsed.actions,ctx);ctx=await gatherAIContext();
+            noActionTurns=0;
+            lastExecution=await executeAIActionSequence(parsed.actions,ctx);
+            if(parsed.rejected?.length) lastExecution.results.push(...parsed.rejected.map(x=>({action:'rejected model action',ok:false,message:x.reason,output:x.raw})));
+            ctx=await gatherAIContext();
             const changed=before!==JSON.stringify(ctx||{}),ack=lastExecution.ok&&lastExecution.results.length===parsed.actions.length;
             const needsOutput=/\b(run|execute|simulate|simulation|ejecutar|ejecuta|simular|simula|simulaci[oó]n)\b/i.test(msg),outputOK=!needsOutput||hasFreshOutput(ctx,lastExecution);
             if(ack&&changed)evidence.push(...lastExecution.results.filter(x=>x.ok).map(x=>x.message));
@@ -2652,6 +3265,9 @@ CONTEXT (staged and size-limited): ${c}`;
           }
           if(!executionTask){finished=true;break;}
           if(status.status==='BLOCKED'){blocked=true;break;}
+          noActionTurns++;
+          if(parsed.rejected?.length) previous=finalText+'\\nRejected actions: '+JSON.stringify(parsed.rejected)+'\\nCorrect the JSON and required fields; do not repeat invalid actions.';
+          if(noActionTurns>=2){blocked=true;previous+='\\nTwo consecutive turns produced no executable actions. Stop and report the concrete blocker.';break;}
           const outputOK=hasFreshOutput(ctx,lastExecution),needsOutput=/\b(run|execute|simulate|simulation|ejecutar|ejecuta|simular|simula|simulaci[oó]n)\b/i.test(msg);
           if(status.status==='COMPLETED'&&status.evidence&&(!needsOutput||outputOK)){finished=true;evidence.push(status.evidence);break;}
           previous=finalText+'\nNo actions this turn. Re-evaluate the unfinished acceptance criteria and provide next actions or a concrete blocker.';
@@ -2666,6 +3282,7 @@ CONTEXT (staged and size-limited): ${c}`;
         if(verifiedCompletion){const completedPanel=document.getElementById('ai-panel-wrapper');if(completedPanel&&completedPanel.classList.contains('open')&&!completedPanel.classList.contains('ai-minimized'))aiMinimize(completedPanel);}
       }catch(e){document.getElementById('ai-loading').classList.remove('show');console.error('QNexusAi error:',e);const err='QNexusAi could not complete the request: '+((e&&e.message)?e.message:String(e));addAIMsg(err,'bot');reply=err;}
     }else{await new Promise(resolve=>setTimeout(resolve,500));document.getElementById('ai-loading').classList.remove('show');const err='QNexusAi gateway is unavailable. Reconnect the AI service to execute tasks.';addAIMsg(err,'bot');reply=err;}
+    aiTaskInProgress=false;
     if(curUser?.username){let data=dbLoad();if(!data)data={ai_history:{}};if(!data.ai_history)data.ai_history={};if(!data.ai_history[curUser.username])data.ai_history[curUser.username]=[];data.ai_history[curUser.username].push({q:msg,a:reply,ts:Date.now()});if(data.ai_history[curUser.username].length>200)data.ai_history[curUser.username]=data.ai_history[curUser.username].slice(-200);dbSave(data);}
   }
 
@@ -2774,7 +3391,7 @@ CONTEXT (staged and size-limited): ${c}`;
       temperature:Number.isFinite(Number(temperature))?Math.min(Math.max(Number(temperature),0),2):0.5
     });
     let lastError = null, gatewayReceived = false;
-    for (let attempt=0; attempt<5; attempt++) {
+    for (let attempt=0; attempt<3; attempt++) {
       let response, data = {};
       try {
         response = await fetch(AI_SUPABASE_URL + '/functions/v1/quolab-nexus-ai', {
@@ -2792,33 +3409,37 @@ CONTEXT (staged and size-limited): ${c}`;
         const provider = data.provider ? ' · provider: ' + data.provider : '';
         const attempted = Array.isArray(data.attempted_providers)&&data.attempted_providers.length
           ? ' · attempted: '+data.attempted_providers.join(', ') : '';
+        const retryAfter = response.headers.get('Retry-After');
         lastError = new Error('QuOLab AI gateway HTTP '+response.status+': '+(data.error||data.message||'request_failed')+provider+attempted+
+          (retryAfter?' · retry after '+retryAfter+' seconds':'')+
           (data.gateway_received===true?' · gateway received request '+requestId:''));
-        const retryable = [408,425,429,500,502,503,504].includes(response.status); // 413 is a deterministic payload error: never resend the same oversized body.
-        if (!retryable || attempt===4) throw lastError;
+        const retryable = [500,502,503,504].includes(response.status); // Never retry 429 or a request already received by the gateway.
+        if (!retryable || gatewayReceived || attempt===2) throw lastError;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
         const statusMatch = String(lastError.message).match(/HTTP (\d{3})/);
         const status = statusMatch ? Number(statusMatch[1]) : 0;
-        if (status && ![408,425,429,500,502,503,504].includes(status)) throw lastError;
-        if (attempt===4) throw new Error(lastError.message+' · request '+requestId+' was retried 5 times; '+(gatewayReceived?'gateway receipt confirmed, but no provider completed the request':'API receipt remains unconfirmed'));
+        if (status && ![500,502,503,504].includes(status)) throw lastError;
+        if (/timeout|timed out|abort/i.test(lastError.message) || gatewayReceived || attempt===2) throw new Error(lastError.message+' · request '+requestId+' was not replayed after timeout/receipt or exhausted retries.');
       }
-      await new Promise(resolve=>setTimeout(resolve,Math.min(700*Math.pow(1.8,attempt),5000)));
+      await new Promise(resolve=>setTimeout(resolve,Math.min(500*Math.pow(1.8,attempt),2500)));
     }
     throw lastError || new Error('AI gateway delivery could not be confirmed');
   }
 
   async function callAI(msg, ctx, options = {}) {
-    const temp   = aiCfg.temp   || 0.7;
-    const tokens = Math.min(Math.max(aiCfg.tokens || 700, 500), 1800);
+    const temp = Number.isFinite(options.temp) ? options.temp : (aiCfg.temp || 0.7);
+    const tokens = Math.min(Math.max(options.execution ? Math.max(aiCfg.tokens || 1500, 1500) : (aiCfg.tokens || 900), 500), 1800);
     const langNote = ' Always reply in the same language as the latest user message. Detect Spanish, English, or any other language automatically; preserve technical names and code identifiers. MATH: write every equation and mathematical term in LaTeX so the chat can render it: inline as $...$ and display equations as $$...$$ on their own lines (never plain [ ... ] brackets, never ASCII art). Example: $$i\\hbar\\frac{d}{dt}|\\psi(t)\\rangle=\\hat{H}|\\psi(t)\\rangle$$. Put code in fenced code blocks, not in math.';
-    const sys = (aiCfg.prompt || 'You are QNexusAi, the QuOLab Nexus superagent. Respond technically and concisely.') + langNote + (ctx ? aiSystemExtra(ctx, msg) : '') + (options.systemSuffix || '');
+    const sys = (aiCfg.prompt || 'You are QNexusAi, the QuOLab Nexus superagent. Respond technically and concisely.') + langNote + (ctx ? aiSystemExtra(ctx, msg, options.turn || 0) : '') + (options.systemSuffix || '');
     const historyLimit = Number.isInteger(options.historyLimit) ? Math.max(0,Math.min(options.historyLimit,2)) : 1;
     const msgs = [
       { role:'system', content:sys },
       ...(historyLimit ? aiHistory.slice(-historyLimit*2) : []),
       { role:'user', content:msg },
     ];
+    const nexusResult = await aiComplete(msgs, { tool:'chat', tokens, temp });
+    if (nexusResult !== null) return nexusResult;
     if (aiCfg.provider === 'gateway') {
       return await callMultiModelGateway(msgs, tokens, temp);
     }
@@ -2911,6 +3532,14 @@ CONTEXT (staged and size-limited): ${c}`;
   }
 
   function addAIMsg(text, role) {
+    let buttonSpecs = [];
+    if (role === 'bot') {
+      const block = String(text == null ? '' : text).match(/```nexus-buttons\s*([\s\S]*?)```/i);
+      if (block) {
+        text = String(text).replace(block[0], '').trim();
+        try { const parsed = JSON.parse(block[1]); if (Array.isArray(parsed)) buttonSpecs = parsed.slice(0, 6); } catch (error) { buttonSpecs = []; }
+      }
+    }
     const msgs = document.getElementById('ai-messages');
     const d = document.createElement('div');
     d.className = 'ai-msg ' + role;
@@ -2925,6 +3554,25 @@ CONTEXT (staged and size-limited): ${c}`;
     contentDiv.innerHTML = renderChatMarkdown(text);
     if (!window.katex && /\$|\\\(|\\\[/.test(text)) window.addEventListener('load', () => { contentDiv.innerHTML = renderChatMarkdown(text); }, { once: true });
     d.appendChild(contentDiv);
+    if (role === 'bot' && buttonSpecs.length) {
+      const allowedTools = new Set(['architect','architect-pro','quantum-puzzle','quantum-app-studio','nexus-connectors','projects']);
+      const actions = document.createElement('div');
+      actions.className = 'ai-action-buttons';
+      buttonSpecs.forEach(spec => {
+        if (!spec || typeof spec !== 'object' || typeof spec.label !== 'string') return;
+        const label = spec.label.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40);
+        if (!label) return;
+        let activate = null;
+        if (spec.action === 'prompt' && typeof spec.text === 'string' && spec.text.trim()) activate = () => sendAI(spec.text.trim());
+        else if (spec.action === 'open' && allowedTools.has(spec.tool)) activate = () => { void execAIAction({ type: 'nav', screen: spec.tool }); };
+        if (!activate) return;
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'ai-action-button'; button.textContent = label;
+        button.addEventListener('click', activate);
+        actions.appendChild(button);
+      });
+      if (actions.childElementCount) d.appendChild(actions);
+    }
     
     msgs.appendChild(d);
     msgs.scrollTop = msgs.scrollHeight;
@@ -2932,7 +3580,7 @@ CONTEXT (staged and size-limited): ${c}`;
   }
 
   async function checkEngine() {
-    const url = localStorage.getItem('openq_colab_url');
+    const url = window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '';
     if (!url) return;
     try {
       const r = await fetch(url + '/health', { signal:AbortSignal.timeout(5000) });
@@ -2945,6 +3593,7 @@ CONTEXT (staged and size-limited): ${c}`;
 
   const proactiveAlertTimes = new Map();
   let proactiveDiagnosticBusy = false;
+  let aiTaskInProgress = false;
   let lastProactiveDiagnosticAt = 0;
   function bindProactiveAlerts() {
     window.addEventListener('quolab:nexus-alert', async event => {
@@ -2953,6 +3602,9 @@ CONTEXT (staged and size-limited): ${c}`;
       const kind = String(detail.kind || 'error').slice(0, 60);
       const message = String(detail.message || 'An unexpected error occurred.').slice(0, 240);
       const safeMessage = message.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+      if (/^(network_error|console_error)$/i.test(kind) && /Failed to fetch/i.test(message) && /colab_url|config-sync/i.test(String(detail.source||detail.url||''))) return;
+      // The optional local bridge (127.0.0.1:8765) is probed continuously; being offline is a normal state, not an ecosystem error.
+      if (/^(network_error|console_error|http_error)$/i.test(kind) && /^https?:\/\/(127\.0\.0\.1|localhost):8765(\/|$)/i.test(String(detail.url||detail.source||''))) return;
       const signature = tool + '|' + kind + '|' + message;
       const now = Date.now();
       if (now - (proactiveAlertTimes.get(signature) || 0) < 15000) return;
@@ -2967,7 +3619,7 @@ CONTEXT (staged and size-limited): ${c}`;
       if (panel) panel.classList.add('open');
       addAIMsg(text, 'bot');
       notify(spanish ? 'QNexusAi detectó un error en ' + tool : 'QNexusAi detected an error in ' + tool);
-      if (!configured || proactiveDiagnosticBusy || now - lastProactiveDiagnosticAt < 30000) return;
+      if (!configured || aiTaskInProgress || proactiveDiagnosticBusy || now - lastProactiveDiagnosticAt < 30000) return;
       proactiveDiagnosticBusy = true;
       lastProactiveDiagnosticAt = now;
       try {
@@ -2978,8 +3630,7 @@ CONTEXT (staged and size-limited): ${c}`;
           { systemSuffix: '\n\nPROACTIVE INCIDENT MODE: This analysis was triggered by a tool error, not a new user command. Diagnose only. Do not propose or execute UI actions or tool_call actions, do not modify code, and reply in the same language as the latest user conversation.' }
         );
         addAIMsg(diagnostic, 'bot');
-        aiHistory.push({ role: 'user', content: '[Automatic tool incident] ' + tool + ': ' + kind + ' — ' + message }, { role: 'assistant', content: diagnostic });
-        if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
+        
       } catch (diagnosticError) {
         const fallback = spanish ? 'No pude completar el diagnóstico automático. El error sigue registrado en el contexto del agente.' : 'I could not complete the automatic diagnosis. The error remains recorded in the agent context.';
         addAIMsg(fallback, 'bot');
@@ -3014,15 +3665,48 @@ CONTEXT (staged and size-limited): ${c}`;
     }
 
     const editorContainer = document.getElementById('ai-editor');
-    const aiEs = /^es(?:-|$)/i.test(navigator.language || '');
-    editorContainer.dataset.ph = aiEs ? 'Escribe a QNexusAi…' : 'Message QNexusAi…';
+    editorContainer.dataset.ph = 'Chat with QNexusAi…';
     editorContainer.classList.add('empty');
-    cmEditor = new EditorView({
-      doc: '',
-      extensions: [basicSetup, markdown(), EditorView.lineWrapping,
-        EditorView.updateListener.of(u => { if (u.docChanged) editorContainer.classList.toggle('empty', u.state.doc.length === 0); })],
-      parent: editorContainer
-    });
+    if (EditorView && basicSetup && markdown) {
+      cmEditor = new EditorView({
+        doc: '',
+        extensions: [basicSetup, markdown(), EditorView.lineWrapping,
+          EditorView.updateListener.of(u => { if (u.docChanged) editorContainer.classList.toggle('empty', u.state.doc.length === 0); })],
+        parent: editorContainer
+      });
+      editorContainer.dataset.editorMode = 'codemirror';
+      window.__NEXUS_EDITOR_MODE = 'codemirror';
+    } else {
+      // Small native editor fallback keeps the superagent composer usable offline.
+      const fallback = document.createElement('textarea');
+      fallback.className = 'ai-editor-fallback';
+      fallback.setAttribute('aria-label', 'Chat with QNexusAi');
+      fallback.placeholder = editorContainer.dataset.ph;
+      fallback.addEventListener('input', () => editorContainer.classList.toggle('empty', fallback.value.length === 0));
+      fallback.rows = 2;
+      fallback.style.cssText = 'width:100%;min-height:42px;max-height:130px;resize:vertical;background:transparent;border:0;outline:0;color:var(--tx);font:inherit;padding:.35rem .45rem;';
+      editorContainer.replaceChildren(fallback);
+      editorContainer.dataset.editorMode = 'fallback';
+      window.__NEXUS_EDITOR_MODE = 'fallback';
+      const doc = {
+        toString: () => fallback.value,
+        get length() { return fallback.value.length; }
+      };
+      cmEditor = {
+        state: { doc },
+        dispatch(spec) {
+          const change = spec && spec.changes;
+          if (!change) return;
+          const from = Math.max(0, Number(change.from) || 0);
+          const to = Math.max(from, Math.min(fallback.value.length, Number(change.to) || 0));
+          fallback.setRangeText(String(change.insert || ''), from, to, 'end');
+          editorContainer.classList.toggle('empty', fallback.value.length === 0);
+        },
+        focus() { fallback.focus(); }
+      };
+      editorContainer.dataset.editorMode = 'fallback';
+      window.__NEXUS_EDITOR_MODE = 'fallback';
+    }
     // Desktop: Enter sends, Shift+Enter = new line. Touch keyboards: Enter = new line, use the send button.
     editorContainer.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); e.stopPropagation(); sendAI(); }
@@ -3081,6 +3765,7 @@ CONTEXT (staged and size-limited): ${c}`;
             // Mirror the database value into both storage namespaces used by the tools.
             localStorage.setItem('openq_colab_url', compilerUrl);
             localStorage.setItem('qcol_colab_url', compilerUrl);
+            localStorage.setItem('nexus_colab_url', compilerUrl);
             broadcast({
               type: 'OPENQ_CONFIG',
               user: curUser,
@@ -3114,14 +3799,15 @@ CONTEXT (staged and size-limited): ${c}`;
   return { 
     nav, toggleShare, share, shareScreen, addShortcut, aiOpt, openAuth, closeAuth, doLogin, doRegister, doFounder, doLogout,
     toggleAI, toggleAIMinimized, toggleAIMax, sendAI, notify, init, getUser:()=>curUser,
+    _testAddAIMsg: new URLSearchParams(location.search).has('nexus-test') ? addAIMsg : undefined,
     _refreshUI: refreshUIFromConfig,
     _broadcastConfig: broadcastConfigToModules
   };
 
 })();
 
-window.QUOLAB_NEXUS_BUILD = '2026-11-15-qnexusai-v1.9.0';
-window.OPENQ_BUILD = window.QUOLAB_NEXUS_BUILD; // Compatibilidad temporal
+window.QUOLAB_NEXUS_BUILD = NEXUS_BUILD;
+window.OPENQ_BUILD = NEXUS_BUILD; // Compatibilidad temporal
 console.log('%cQuOLab Nexus build ' + window.QUOLAB_NEXUS_BUILD, 'color:#00ffdd');
 window.QuOLabNexus = QuOLabNexus;
 window.OpenQ = QuOLabNexus; // Alias temporal para módulos externos aún no migrados

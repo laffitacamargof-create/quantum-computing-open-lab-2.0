@@ -3,6 +3,8 @@ name: Deploy QuOLab Nexus to GitHub Pages
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,16 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Validate JavaScript and quantum gate interoperability
+        run: |
+          for file in quolab-nexus-*.js; do node --check "$file"; done
+          node tests/quantum-gate-import.test.js
+          node tests/nexus-projects-loading.test.cjs
+          node tests/nexus-noise-project-persistence.test.cjs
+          node tests/nexus-notebook-edit-routing.test.cjs
+          node tests/nexus-researcher-handoff.test.cjs
+          node tests/nexus-researcher-gate-interop.test.cjs
+          node tests/quolab-nexus-connectors.test.cjs
       - name: Assemble static site without backend or database files
         run: |
           rm -rf dist
@@ -46,6 +58,7 @@ jobs:
         with:
           path: dist
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

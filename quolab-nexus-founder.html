@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+window.window.window.NEXUS_MODULE_BUILD = '20261205-circuit-source-hidden-1';
+document.write('<script src="quolab-nexus-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-connectors-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-tool-connector.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QuOLab Nexus — Panel Fundador</title>
@@ -109,6 +115,30 @@ textarea.fi{resize:vertical;min-height:70px;line-height:1.6;}
   .grid2{gap:.5rem;}
 }
 </style>
+<script>document.write('<script defer src="quolab-nexus-keyboard.js?v='+encodeURIComponent(window.NEXUS_MODULE_BUILD || new URLSearchParams(location.search).get('v') || 'dev')+'"><\/script>');</script>
+<script>
+/* NEXUS_BUILD_SYNC: every embedded tool reports its shell build before initialization. */
+(function nexusBuildHandshake(){
+  const host = window.parent !== window ? window.parent : window.opener;
+  if (!host) return;
+  const params = new URLSearchParams(location.search);
+  const build = params.get('v') || window.NEXUS_MODULE_BUILD || '';
+  const module = location.pathname.split('/').pop() || 'quolab-module';
+  try { host.postMessage({ type:'NEXUS_MODULE_BUILD', build, module }, location.origin); } catch (_) {}
+  window.addEventListener('message', function onNexusBuildMessage(event) {
+    if (event.source !== host || event.origin !== location.origin) return;
+    const data = event.data || {};
+    if (data.type === 'NEXUS_BUILD_OK') {
+      window.removeEventListener('message', onNexusBuildMessage);
+    } else if (data.type === 'NEXUS_BUILD_MISMATCH') {
+      const url = new URL(location.href);
+      url.searchParams.set('v', String(data.build || build));
+      url.searchParams.set('cb', String(Date.now()));
+      location.replace(url.href);
+    }
+  });
+})();
+</script>
 </head>
 <body>
 <div class="notif" id="notif"></div>
@@ -282,6 +312,7 @@ class QuOLabNexusConfigSyncCloud {
                             const value = configMap[key];
                             const storeValue = typeof value === 'string' ? value : JSON.stringify(value);
                             localStorage.setItem(localKey, storeValue);
+                            if (key === 'colab_url' && value) { localStorage.setItem('openq_colab_url', String(value)); localStorage.setItem('qcol_colab_url', String(value)); localStorage.setItem('nexus_colab_url', String(value)); }
                             localStorage.setItem(localKey + '_timestamp', new Date().toISOString());
                         }
                     });
@@ -319,6 +350,7 @@ class QuOLabNexusConfigSyncCloud {
             if (localKey) {
                 const storeValue = typeof value === 'string' ? value : JSON.stringify(value);
                 localStorage.setItem(localKey, storeValue);
+                if (key === 'colab_url' && value) { localStorage.setItem('openq_colab_url', String(value)); localStorage.setItem('qcol_colab_url', String(value)); localStorage.setItem('nexus_colab_url', String(value)); }
                 localStorage.setItem(localKey + '_timestamp', new Date().toISOString());
             }
             
@@ -726,7 +758,7 @@ window.addEventListener('message', (e) => {
     sendFullConfigTo(e.source);
   }
   if (d.type === 'QCOL_GET_COMPILER_URL') {
-    const compilerUrl = localStorage.getItem('qcol_colab_url') || '';
+    const compilerUrl = (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '') || '';
     if (compilerUrl && e.source) {
       e.source.postMessage({ type: 'QCOL_COMPILER_URL', url: compilerUrl }, '*');
     }
@@ -740,7 +772,7 @@ function sendFullConfigTo(targetWindow) {
   if (!targetWindow) return;
   const gh = getGH();
   const ai = getAI();
-  const compilerUrl = localStorage.getItem('qcol_colab_url') || '';
+  const compilerUrl = (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '') || '';
   targetWindow.postMessage({
     type: 'QCOL_CONFIG',
     user: currentUser,
@@ -1041,7 +1073,7 @@ function resetMistralCalls() {
 }
 
 function syncIgnoredAttrsWithCloud() {
-  const engineURL = localStorage.getItem('qcol_colab_url');
+  const engineURL = (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '');
   if (!engineURL) { notify('❌ No hay URL del compilador configurada'); return; }
   notify('☁️ Sincronizando con la nube...');
   fetch(engineURL.replace(/\/$/, '') + '/run/get_ignored_attrs', {
@@ -1102,7 +1134,7 @@ async function loadSaved(forceReload = false) {
   
   const cu = document.getElementById('colab-url');
   if (cu) {
-    const colabUrl = localStorage.getItem('qcol_colab_url') || '';
+    const colabUrl = (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '') || '';
     if (colabUrl) cu.value = colabUrl;
   }
   
@@ -1115,7 +1147,7 @@ async function loadSaved(forceReload = false) {
   }
   
   loadMistralSettings();
-  const savedUrl = localStorage.getItem('qcol_colab_url') || '';
+  const savedUrl = (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '') || '';
   if (savedUrl) {
     document.getElementById('colab-url').value = savedUrl;
     setTimeout(() => checkEngine(), 1000);
@@ -1295,7 +1327,7 @@ function loadMonitorConfig(){
   if(mq) mq.value = cfg.maxQubits||20; 
   if(mt) mt.value = cfg.maxTime||60; 
   if(mm) mm.value = cfg.mode||'open'; 
-  if(eu) eu.textContent = (localStorage.getItem('qcol_colab_url')||'').substring(0,35)+'...';
+  if(eu) eu.textContent = ((window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '')||'').substring(0,35)+'...';
 }
 
 function refreshMonitor(){
@@ -1446,7 +1478,7 @@ if (toggle) toggle.addEventListener('change', saveMistralSettings);
 updateMistralUI();
 
 function broadcastCompilerUrlToModules() {
-    const compilerUrl = localStorage.getItem('qcol_colab_url');
+    const compilerUrl = (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '');
     if (!compilerUrl) return;
     const allIframes = document.querySelectorAll('iframe');
     allIframes.forEach(iframe => {
@@ -1541,7 +1573,7 @@ window.addEventListener('message', function(e) {
     console.log('[Fundador] App recibida:', data);
     const { appMetadata, appTitle } = data;
     if (appMetadata && appMetadata.pythonCode && appMetadata.htmlCode) {
-        const serverUrl = appMetadata.serverUrl || localStorage.getItem('qcol_colab_url') || '';
+        const serverUrl = appMetadata.serverUrl || (window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '') || '';
         if (!serverUrl) { notify(`❌ No hay URL del servidor. Configúrala en la pestaña 🤗 Compilador HuggingFace.`); return; }
         launchQuantumAppModal(appMetadata.pythonCode, appMetadata.htmlCode, serverUrl, appTitle || 'Aplicación cuántica');
     } else { notify(`❌ La app "${appTitle}" no contiene código Python o HTML. No se puede ejecutar.`); }

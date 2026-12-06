@@ -13,6 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 --shell /usr/sbin/nologin quolab
 
+# Supabase URL and publishable key are public client credentials (never service_role).
+ENV SUPABASE_URL="https://rtkcfbnoqbivylejhspv.supabase.co" \
+    SUPABASE_PUBLISHABLE_KEY="sb_publishable_xo_Fyb_LQT3T5i3LQ1JNTw_NtLm2Zjd"
+
 WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --upgrade pip \

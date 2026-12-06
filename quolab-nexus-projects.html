@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script defer src="quolab-nexus-tool-connector.js?v=1.3.0"></script>
+<script>
+window.window.window.NEXUS_MODULE_BUILD = '20261205-circuit-source-hidden-1';
+document.write('<script src="quolab-nexus-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-connectors-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-tool-connector.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QuOLab Nexus — Projects</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=JetBrains+Mono:wght@400;500&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -65,6 +70,30 @@ textarea.fi{resize:vertical;min-height:70px;line-height:1.6;}
 .banner button{margin-left:auto;}
 .hint{font-size:.62rem;color:var(--mu);line-height:1.6;margin-bottom:.8rem;}
 </style>
+<script>document.write('<script defer src="quolab-nexus-keyboard.js?v='+encodeURIComponent(window.NEXUS_MODULE_BUILD || new URLSearchParams(location.search).get('v') || 'dev')+'"><\/script>');</script>
+<script>
+/* NEXUS_BUILD_SYNC: every embedded tool reports its shell build before initialization. */
+(function nexusBuildHandshake(){
+  const host = window.parent !== window ? window.parent : window.opener;
+  if (!host) return;
+  const params = new URLSearchParams(location.search);
+  const build = params.get('v') || window.NEXUS_MODULE_BUILD || '';
+  const module = location.pathname.split('/').pop() || 'quolab-module';
+  try { host.postMessage({ type:'NEXUS_MODULE_BUILD', build, module }, location.origin); } catch (_) {}
+  window.addEventListener('message', function onNexusBuildMessage(event) {
+    if (event.source !== host || event.origin !== location.origin) return;
+    const data = event.data || {};
+    if (data.type === 'NEXUS_BUILD_OK') {
+      window.removeEventListener('message', onNexusBuildMessage);
+    } else if (data.type === 'NEXUS_BUILD_MISMATCH') {
+      const url = new URL(location.href);
+      url.searchParams.set('v', String(data.build || build));
+      url.searchParams.set('cb', String(Date.now()));
+      location.replace(url.href);
+    }
+  });
+})();
+</script>
 </head>
 <body>
 <div class="notif" id="notif"></div>
@@ -122,11 +151,11 @@ textarea.fi{resize:vertical;min-height:70px;line-height:1.6;}
   </div>
 </div>
 
-<script src="quolab-nexus-repo-sync.js"></script>
+<script>document.write('<script src="quolab-nexus-repo-sync.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');</script>
 <script>
 let curUser=null,isAdmin=false,isFounder=false,cfg={},filt='all';
 let editingProjId=null;
-let items=[],loading=true,loadError=null,refreshFn=null;
+let items=[],loading=true,loadError=null,refreshFn=null,loadWatchdog=null;
 
 function postCore(t,d={}){const name=String(t||'').replace(/^(?:OPENQ|QCOL|NEXUS)_/,'');window.parent.postMessage({type:'NEXUS_'+name,protocol:'QUOLAB_NEXUS_V1',...d},location.origin);}
 function notify(msg){const n=document.getElementById('notif');n.textContent=msg;n.classList.add('show');clearTimeout(n._t);n._t=setTimeout(()=>n.classList.remove('show'),3000);postCore('OPENQ_NOTIFY',{msg});}
@@ -152,16 +181,103 @@ function fromRow(r){
     author:r.author_name||'',added:r.created_at||''};
 }
 function getP(){return items;}
+
+// Previous public QCOL versions kept their project catalogue in localStorage.
+// GitHub Pages repositories share the same origin, so recover that data here
+// instead of silently leaving it behind when the catalogue moved to Supabase.
+function getLegacyProjects(){
+  try{
+    const value=JSON.parse(localStorage.getItem('qcol_projs')||'[]');
+    return Array.isArray(value)?value.filter(Boolean):[];
+  }catch(_){return [];}
+}
+function legacySlug(p){
+  const raw=String(p&& (p.id||p.title||p.name)||'project');
+  const type=String(p&&p.type||'nb').toLowerCase();
+  const safe=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,42);
+  return 'legacy-qcol-'+type+'-'+(safe||'project');
+}
+function legacyImportCandidates(){
+  const slugs=new Set(items.map(p=>String(p.slug||'')));
+  const titles=new Set(items.map(p=>String(p.type||'nb')+':'+String(p.title||'').trim().toLowerCase()));
+  const seen=new Set();
+  return getLegacyProjects().filter(p=>{
+    const title=String(p.title||p.name||'').trim();
+    const type=String(p.type||'nb').toLowerCase();
+    const titleKey=type+':'+title.toLowerCase();
+    if(!title||!['nb','pdf','video'].includes(type)||(type==='video'&&!/^https?:\/\//i.test(String(p.url||'')))||seen.has(titleKey))return false;
+    seen.add(titleKey);
+    return !slugs.has(legacySlug(p))&&!titles.has(titleKey);
+  });
+}
+async function migrateLegacyProjects(){
+  const candidates=legacyImportCandidates();
+  if(!candidates.length){notify('No legacy projects are waiting to be imported');render();return;}
+  let founderKey=RepoSync.getFounderKey();
+  const needsFounderKey=!isFounder||candidates.some(p=>String(p.type||'nb').toLowerCase()!=='nb');
+  if(needsFounderKey){
+    if(!founderKey)founderKey=await askFounderKey();
+    if(!founderKey)return;
+    try{
+      if(!(await RepoSync.verifyFounder(founderKey))){RepoSync.clearFounderKey();notify('Founder key is invalid');return;}
+      RepoSync.setFounderKey(founderKey);
+    }catch(error){notify('Could not verify founder access: '+errMsg(error));return;}
+  }
+  if(!confirm('Import '+candidates.length+' project(s) saved by the previous QCOL version into the shared cloud catalogue? The original local data will remain as a backup.'))return;
+  let imported=0,skipped=0,failed=0;
+  for(const p of candidates){
+    const type=String(p.type||'nb').toLowerCase();
+    const title=String(p.title||p.name||'Legacy QCOL project').trim();
+    const cells=Array.isArray(p.cells)?p.cells:[];
+    const content=type==='nb'?(cells.length?cells:[{
+      id:'legacy-'+legacySlug(p),type:'markdown',
+      code:'# '+title+'\n\n'+String(p.desc||''),
+      output:'',exec_count:null,mdEdit:false
+    }]):undefined;
+    let fileUrl=String(p.url||'').trim();
+    if(type==='pdf'&&!/^https?:\/\//i.test(fileUrl))fileUrl='';
+    if(type==='pdf'&&!fileUrl){
+      const gh=cfg&&cfg.ghUser?cfg.ghUser:'laffitacamargof-create';
+      const projectRepo=cfg&&cfg.ghRepo?cfg.ghRepo:'quantum-computing-open-lab';
+      fileUrl='https://github.com/'+gh+'/'+projectRepo+'/blob/main/docs/'+encodeURIComponent(p.id||legacySlug(p))+'.pdf';
+    }
+    try{
+      await RepoSync.create({
+        kind:type,title,description:String(p.desc||''),tags:String(p.tags||''),
+        cell_count:Number(p.size)||cells.length||0,est_minutes:Number(p.time)||10,
+        author:String(p.author||curUser?.name||curUser?.username||'QCOL legacy'),
+        content,file_url:fileUrl,slug:legacySlug(p),founderKey:founderKey||''
+      });
+      imported++;
+    }catch(error){
+      if(/already exists|duplicate|slug/i.test(String(error&&error.message||'')))skipped++;
+      else{failed++;console.warn('[Projects] Legacy import failed:',title,error);}
+    }
+  }
+  try{applyRows(await RepoSync.list(),null);}catch(error){if(refreshFn)refreshFn();}
+  notify('Legacy migration: '+imported+' imported, '+skipped+' already present, '+failed+' failed. Original local data was kept.');
+}
 function applyRows(rows,err){
+  if(loadWatchdog){clearTimeout(loadWatchdog);loadWatchdog=null;}
   loading=false;
-  if(err){
-    loadError=err;
-    if(!items.length){const c=RepoSync.getCached();if(c&&c.length)items=c.map(fromRow);}
+  if(err || !Array.isArray(rows)){
+    loadError=err || new Error('Invalid project list response');
+    if(!items.length){const c=RepoSync.getCached();if(Array.isArray(c)&&c.length)items=c.map(fromRow);}
   }else{
     loadError=null;
     items=rows.map(fromRow);
   }
   render();
+}
+function armLoadWatchdog(){
+  if(loadWatchdog)clearTimeout(loadWatchdog);
+  loadWatchdog=setTimeout(()=>{
+    if(loading){
+      loading=false;
+      loadError=new Error('Projects did not finish loading within 20 seconds');
+      render();
+    }
+  },20000);
 }
 function reload(){ if(refreshFn) return refreshFn(); }
 
@@ -224,13 +340,17 @@ function render(){
   if(loadError){
     banner=`<div class="banner">⚠️ No connection to the cloud${items.length?' — showing the last saved copy':''}.<button class="btn btn-pri" onclick="reload()">Retry</button></div>`;
   }
+  const legacyPending=legacyImportCandidates();
+  if(legacyPending.length){
+    banner+=`<div class="banner">📦 Found ${legacyPending.length} project(s) saved in the previous QCOL version in this browser. They are not in the shared database yet. <button class="btn btn-pri" onclick="migrateLegacyProjects()">Import legacy projects</button></div>`;
+  }
   if(loading&&!items.length){
     c.innerHTML=`<div class="empty"><div class="empty-icon">☁️</div><div class="empty-title">Loading projects...</div></div>`;return;
   }
   if(all.length===0){
     c.innerHTML=banner+`<div class="empty"><div class="empty-icon">📂</div>
       <div class="empty-title">${q?'No results':'No projects yet'}</div>
-      <div class="empty-desc">${q?'No projects found for "'+escapeHtml(q)+'"':'Nothing has been published yet. Publish a notebook from Quantum Notebook → 📤 PUBLISH.'}</div>
+      <div class="empty-desc">${q?'No projects found for "'+escapeHtml(q)+'"':'No projects have been saved to the shared repository yet. Create or edit a notebook in Quantum Notebook and save it to Projects.'}</div>
     </div>`;return;
   }
   c.innerHTML=banner+'<div class="grid">'+all.map(p=>{
@@ -278,7 +398,7 @@ async function execProj(id) {
   if (p.type === 'nb') {
     notify('⏳ Loading notebook...');
     try{
-      const row = await RepoSync.getContent(id);
+      const row = await RepoSync.getContent(id,(err,n)=>notify('⚠️ Connection unstable — recovering notebook ('+n+')…',5000));
       const cells = Array.isArray(row.content) ? row.content : [];
       const nb = {
         id: id,
@@ -292,8 +412,8 @@ async function execProj(id) {
           output:'', exec_count:null, mdEdit:false
         }]
       };
-      // El core enruta este mensaje al Quantum Notebook (modo exposición)
-      window.parent.postMessage({ type:'NEXUS_OPEN_NB_EXPOSITION', nb:nb, expositionMode:true }, '*');
+      // The shell routes this database-backed notebook into Quantum Notebook read-only exposition mode.
+      window.parent.postMessage({ type:'OPENQ_OPEN_NB_EXPOSITION', nb:nb, expositionMode:true }, '*');
       notify('👁 Opening in exposition mode...');
     }catch(e){
       notify(e.message==='not_found' ? '⚠️ This notebook no longer exists' : '❌ '+errMsg(e));
@@ -332,7 +452,7 @@ async function delProj(id){
 }
 
 // ==================== EDIT ====================
-// Los notebooks se editan en Quantum Notebook (nombre, descripción, celdas).
+// Projects owns the shared database catalogue; Quantum Notebook is only the editor for a selected repository record.
 // Los PDFs/Videos se editan en el modal local (título, URL, tags, etc.).
 async function editProj(id){
   const proj=items.find(p=>p.id===id);
@@ -340,11 +460,11 @@ async function editProj(id){
   // ✅ Solo el autor original o el founder pueden editar
   if(!canManage(proj)){ notify('🔒 You can only edit notebooks you published from this device'); return; }
 
-  // 📓 NOTEBOOK → abrir Quantum Notebook en modo edición
+  // 📓 Load the selected repository record into Quantum Notebook edit mode
   if(proj.type === 'nb'){
     notify('⏳ Opening notebook editor...');
     try{
-      const row = await RepoSync.getContent(id);
+      const row = await RepoSync.getContent(id,(err,n)=>notify('⚠️ Connection unstable — recovering notebook ('+n+')…',5000));
       const cells = Array.isArray(row.content) ? row.content : [];
       const nb = {
         title: row.title || 'Untitled',
@@ -360,7 +480,7 @@ async function editProj(id){
       };
       // Enviar al core: abrir Quantum Notebook SIN modo exposición (modo edición)
       window.parent.postMessage({
-        type:'NEXUS_OPEN_NB_EDIT',
+        type:'OPENQ_OPEN_NB_EDIT',
         nb: nb,
         repoId: id
       }, '*');
@@ -422,7 +542,12 @@ document.getElementById('edit-modal').addEventListener('click',e=>{if(e.target==
 window.render=render;
 render();
 if(window.RepoSync){
-  refreshFn=RepoSync.startPolling(applyRows,30000);
+  armLoadWatchdog();
+  try{
+    refreshFn=RepoSync.startPolling(applyRows,30000);
+  }catch(error){
+    applyRows(null,error);
+  }
 }else{
   loading=false;loadError=new Error('quolab-nexus-repo-sync.js not loaded');render();
 }

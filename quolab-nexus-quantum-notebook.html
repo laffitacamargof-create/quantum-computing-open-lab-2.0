@@ -1,7 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script defer src="quolab-nexus-tool-connector.js?v=1.3.0"></script>
+<script>
+window.window.window.NEXUS_MODULE_BUILD = '20261205-circuit-source-hidden-1';
+window.__QUOLAB_NEXUS_TOOL='architect-pro';
+document.write('<script src="quolab-nexus-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-connectors-core.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-tool-connector.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QuOLab Nexus — Quantum Notebook</title>
@@ -489,6 +495,30 @@ s.blt{color:#ffb86c;}
   .cell-linenos{width:24px;font-size:.54rem;}
 }
 </style>
+<script>document.write('<script defer src="quolab-nexus-keyboard.js?v='+encodeURIComponent(window.NEXUS_MODULE_BUILD || new URLSearchParams(location.search).get('v') || 'dev')+'"><\/script>');</script>
+<script>
+/* NEXUS_BUILD_SYNC: every embedded tool reports its shell build before initialization. */
+(function nexusBuildHandshake(){
+  const host = window.parent !== window ? window.parent : window.opener;
+  if (!host) return;
+  const params = new URLSearchParams(location.search);
+  const build = params.get('v') || window.NEXUS_MODULE_BUILD || '';
+  const module = location.pathname.split('/').pop() || 'quolab-module';
+  try { host.postMessage({ type:'NEXUS_MODULE_BUILD', build, module }, location.origin); } catch (_) {}
+  window.addEventListener('message', function onNexusBuildMessage(event) {
+    if (event.source !== host || event.origin !== location.origin) return;
+    const data = event.data || {};
+    if (data.type === 'NEXUS_BUILD_OK') {
+      window.removeEventListener('message', onNexusBuildMessage);
+    } else if (data.type === 'NEXUS_BUILD_MISMATCH') {
+      const url = new URL(location.href);
+      url.searchParams.set('v', String(data.build || build));
+      url.searchParams.set('cb', String(Date.now()));
+      location.replace(url.href);
+    }
+  });
+})();
+</script>
 </head>
 <body>
 <div class="notif" id="notif"></div>
@@ -517,12 +547,13 @@ s.blt{color:#ffb86c;}
   <button class="stab" id="stab-2" onclick="setView('manage')">📂 MY NOTEBOOKS</button>
   <div class="secbar-right">
     <button class="tbtn" id="btn-add-md" onclick="addCellAt(-1,'markdown')">✦ Text</button>
+    <button class="tbtn" id="btn-tg" onclick="tgNbOpen()" title="Theoretical gates: create, inspect and reuse composite gates (shared with Open Lab)">◻ Theoretical gates</button>
     <button class="tbtn" id="btn-add-circ" onclick="addCellAt(-1,'circuit')" style="color:#00ff88;border-color:rgba(0,200,100,.25);">⚛ Circuit</button>
     <button class="tbtn" id="btn-import" onclick="importNb()">📂 Open</button>
     <input type="file" id="import-file" style="display:none;" accept=".ipynb" onchange="handleImport(event)">
     <button class="tbtn" id="btn-download" onclick="downloadNb()">📥 .ipynb</button>
     <button class="tbtn" id="btn-save" onclick="saveCurrentNb(true)">💾 SAVE</button>
-    <button class="tbtn pub" id="btn-publish" onclick="showPublish()">📤 PUBLISH</button>
+    <button class="tbtn pub" id="btn-publish" onclick="showPublish()">💾 SAVE TO PROJECTS</button>
     <button class="tbtn rst" id="btn-restore-all" style="display:none;" onclick="restoreAllCells()">↺ RESTORE ALL</button>
     <div style="width:1px;height:14px;background:rgba(255,255,255,.07);margin:0 .05rem;"></div>
     <button class="tbtn run" onclick="runCurCell()" id="btn-run-cur">▶ RUN</button>
@@ -547,6 +578,9 @@ s.blt{color:#ffb86c;}
         <button class="tbtn pub" onclick="newNotebook();setView('notebook')">＋ NEW</button>
       </div>
       <div class="nb-grid" id="nb-grid"></div>
+      <div class="nb-empty-state" style="margin-top:1rem;text-align:left;padding:.8rem 1rem;">
+        <div class="nb-card-meta">Los notebooks del repositorio se consultan y abren desde <strong>Projects</strong>. Esta sección contiene únicamente borradores personales guardados en este dispositivo.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -564,8 +598,8 @@ s.blt{color:#ffb86c;}
 
 <div class="modal-ov" id="pub-modal">
   <div class="modal">
-    <div class="modal-title">📤 Publish Notebook</div>
-    <div id="pub-note" style="font-size:.62rem;line-height:1.6;opacity:.75;margin-bottom:.8rem;">☁️ Published notebooks are visible to everyone in Projects right away.</div>
+    <div class="modal-title">💾 Save to Projects Repository</div>
+    <div id="pub-note" style="font-size:.62rem;line-height:1.6;opacity:.75;margin-bottom:.8rem;">The notebook is saved in the shared Projects repository and opened from Projects.</div>
     <div class="fg"><label class="fl">TITLE</label>
       <input class="fi" id="pub-title" placeholder="Name"></div>
     <div class="fg"><label class="fl">DESCRIPTION</label>
@@ -573,7 +607,7 @@ s.blt{color:#ffb86c;}
     <div class="fg"><label class="fl">TAGS</label>
       <input class="fi" id="pub-tags" placeholder="Qiskit · LaTeX"></div>
     <div class="btn-row">
-      <button class="btn-pri" id="pub-btn" onclick="publishNb()">📤 Publish</button>
+      <button class="btn-pri" id="pub-btn" onclick="publishNb()">💾 Save to Projects</button>
       <button class="btn-cancel" onclick="closePublish()">Cancel</button>
     </div>
   </div>
@@ -581,8 +615,12 @@ s.blt{color:#ffb86c;}
 
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},startup:{typeset:false}};</script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
-<script src="quolab-nexus-repo-sync.js"></script>
-<script src="quolab-nexus-noise.js"></script>
+<script>
+document.write('<script src="quolab-nexus-repo-sync.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+document.write('<script src="quolab-nexus-noise.js?v='+window.NEXUS_MODULE_BUILD+'"><\/script>');
+</script>
+<script src="quolab-nexus-theoretical-gates.js?v=1"></script>
+<script src="quolab-nexus-tg-ui.js?v=1"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════
 // QuOLab Nexus QUANTUM NOTEBOOK v5.0 — Full Output + Expo mode
@@ -607,19 +645,47 @@ const NB_GATE_DEFS={
  CX:{sym:'CX',bg:'#007070',code:'qc.cx({q},{q2})'},CZ:{sym:'CZ',bg:'#00695c',code:'qc.cz({q},{q2})'},SWAP:{sym:'SW',bg:'#1565c0',code:'qc.swap({q},{q2})'},
  CCX:{sym:'CCX',bg:'#005f6a',code:'qc.ccx({q},{q2},{q3})'},CSWAP:{sym:'CSW',bg:'#283593',code:'qc.cswap({q},{q2},{q3})'},M:{sym:'M',bg:'#6d4c41',code:'qc.measure({q},{q})'}
 };
+function parseResearchAngle(value,env={}){
+ const s=String(value??'').replace(/\s+/g,'').replace(/(?:np|numpy|math)\.pi|\bpi\b/gi,'PI');
+ const tokens=s.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+\-]?\d+)?|[A-Za-z_]\w*|\*\*|[()+\-*/]/gi)||[];
+ if(tokens.join('')!==s)return null;
+ let i=0;
+ function atom(){const t=tokens[i++];if(t==='+')return atom();if(t==='-')return -atom();if(t==='('){const v=sum();if(tokens[i++]!==')')throw Error();return v;}
+  if(t&&/^[A-Za-z_]\w*$/.test(t)){if(t.toUpperCase()==='PI')return Math.PI;const v=env[t];if(Number.isFinite(v))return v;throw Error();}
+  const v=Number(t);if(!Number.isFinite(v))throw Error();return v;}
+ function power(){let v=atom();if(tokens[i]==='**'){i++;v=Math.pow(v,atom());}return v;}
+ function product(){let v=power();while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],z=power();v=op==='*'?v*z:v/z;}return v;}
+ function sum(){let v=product();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],z=product();v=op==='+'?v+z:v-z;}return v;}
+ try{const v=sum();return i===tokens.length&&Number.isFinite(v)?v:null;}catch(_){return null;}
+}
 function parseQiskitCircuitCode(source){
- const code=String(source||''),decl=code.match(/QuantumCircuit\s*\(\s*(\d+)/),gates=[],warnings=[];
+ const code=String(source||''),decl=code.match(/QuantumCircuit\s*\(\s*(\d+)/),circuitVar=(code.match(/^\s*([A-Za-z_]\w*)\s*=\s*QuantumCircuit\s*\(/m)||[])[1]||'qc',normalizedCode=code.replace(new RegExp('\\b'+circuitVar+'\\.','g'),'qc.'),gates=[],warnings=[];
  let qubits=decl?Math.max(1,Math.min(20,Number(decl[1]))):1;
- const add=(id,q,q2,q3)=>{const def=NB_GATE_DEFS[id];if(!def)return;gates.push({id,q,q2,q3,uid:gates.length+1,def:{bg:def.bg,sym:def.sym,code:def.code}});qubits=Math.max(qubits,q+1,(q2??-1)+1,(q3??-1)+1);};
- for(const line of code.split(/\r?\n/)){let m;
-  if((m=line.match(/\bqc\.(h|x|y|z|s|t|sx)\s*\(\s*(\d+)\s*\)/i))){add(m[1].toUpperCase(),+m[2]);continue;}
-  if((m=line.match(/\bqc\.(rx|ry|rz)\s*\(\s*([^,]+),\s*(\d+)\s*\)/i))){add(m[1].toUpperCase(),+m[3]);continue;}
-  if((m=line.match(/\bqc\.(cx|cz|swap)\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/i))){add(m[1].toUpperCase(),+m[2],+m[3]);continue;}
-  if((m=line.match(/\bqc\.(ccx|cswap)\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/i))){add(m[1].toLowerCase()==='cswap'?'CSWAP':'CCX',+m[2],+m[3],+m[4]);continue;}
-  if((m=line.match(/\bqc\.measure\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/i))){add('M',+m[1]);continue;}
+ const add=(id,q,q2,q3,params)=>{const def=NB_GATE_DEFS[id];if(!def)return;gates.push({id,q,q2,q3,params,uid:gates.length+1,def:{bg:def.bg,sym:def.sym,code:def.code}});qubits=Math.max(qubits,q+1,(q2??-1)+1,(q3??-1)+1);};
+ const angleEnv={PI:Math.PI,pi:Math.PI};
+ for(let pass=0;pass<4;pass++)for(const line of normalizedCode.split(/\r?\n/)){const a=line.match(/^\s*([A-Za-z_]\w*)\s*=\s*(.+?)\s*(?:#.*)?$/);if(!a)continue;const v=parseResearchAngle(a[2],angleEnv);if(v!==null)angleEnv[a[1]]=v;}
+ const QREF='(?:[A-Za-z_]\\w*\\s*\\[\\s*(\\d+)\\s*\\]|(\\d+))';
+ const qval=(m,a,b)=>Number(m[a]!==undefined?m[a]:m[b]);
+ for(const line of normalizedCode.split(/\r?\n/)){let m;
+  if((m=line.match(/\bqc\.([A-Za-z][A-Za-z0-9_]*)\s*\((.*)\)\s*(?:#.*)?$/))){const builtin=m[1].toUpperCase();if(!NB_GATE_DEFS[builtin]){const tgg=tgNbGate(m[1],m[2]);if(tgg){gates.push({...tgg,uid:gates.length+1});qubits=Math.max(qubits,...tgg.qs.map(x=>x+1));continue;}}}
+  if((m=line.match(new RegExp('\\bqc\\.(h|x|y|z|s|t|sx)\\s*\\(\\s*'+QREF+'\\s*\\)','i')))){add(m[1].toUpperCase(),qval(m,2,3));continue;}
+  if((m=line.match(new RegExp('\\bqc\\.(rx|ry|rz)\\s*\\(\\s*([^,]+),\\s*'+QREF+'\\s*\\)','i')))){const angle=parseResearchAngle(m[2],angleEnv),target=Number(m[3]??m[4]);add(m[1].toUpperCase(),target,undefined,undefined,[angle===null?0:angle]);if(angle===null){const gate=gates[gates.length-1];gate.parameterResolved=false;gate.parameterExpression=m[2].trim();warnings.push(m[1].toUpperCase()+' parameter "'+m[2].trim()+'" is symbolic/unresolved; imported with a temporary 0 rad placeholder. Resolve it before interpreting.');}continue;}
+  if((m=line.match(new RegExp('\\bqc\\.(cx|cz|swap)\\s*\\(\\s*'+QREF+'\\s*,\\s*'+QREF+'\\s*\\)','i')))){add(m[1].toUpperCase(),qval(m,2,3),qval(m,4,5));continue;}
+  if((m=line.match(new RegExp('\\bqc\\.(ccx|cswap)\\s*\\(\\s*'+QREF+'\\s*,\\s*'+QREF+'\\s*,\\s*'+QREF+'\\s*\\)','i')))){add(m[1].toLowerCase()==='cswap'?'CSWAP':'CCX',qval(m,2,3),qval(m,4,5),qval(m,6,7));continue;}
+  if((m=line.match(new RegExp('\\bqc\\.measure\\s*\\(\\s*'+QREF+'\\s*,\\s*'+QREF+'\\s*\\)','i')))){add('M',qval(m,1,2));continue;}
   if((m=line.match(/\bqc\.measure\s*\(\s*\[([^\]]+)\]\s*,\s*\[([^\]]+)\]\s*\)/i))){[...m[1].matchAll(/\d+/g)].forEach(x=>add('M',+x[0]));continue;}
+  if((m=line.match(/\bqc\.measure\s*\(\s*range\(\s*(\d+)\s*\)\s*,\s*range\(\s*\d+\s*\)\s*\)/i))){for(let q=0;q<Number(m[1]);q++)add('M',q);continue;}
   if(/\bqc\.(?:barrier|measure_all)\s*\(/.test(line)){if(/measure_all/.test(line))for(let q=0;q<qubits;q++)add('M',q);continue;}
-  if(/\bqc\.(?:reset|initialize|unitary|append|compose|toffoli|mcp|mcx)\s*\(/.test(line))warnings.push(line.trim().slice(0,100));
+  const unknown=line.match(/^\s*qc\.([A-Za-z_]\w*)\s*\((.*)\)\s*(?:#.*)?$/);
+  if(unknown&&!/^(?:h|x|y|z|s|t|sx|rx|ry|rz|cx|cz|swap|ccx|cswap|measure|barrier|measure_all)$/i.test(unknown[1])){
+   const qs=[...unknown[2].matchAll(/[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]/g)].map(x=>Number(x[1])).filter(Number.isInteger);
+   if(qs.length){
+    const sorted=[...new Set(qs)].sort((x,y)=>x-y),q=sorted[0],q2=sorted[sorted.length-1];
+    gates.push({id:'BLK',q,q2,qs:sorted,uid:gates.length+1,def:{bg:'#6a1b9a',sym:unknown[1]},block:{label:unknown[1],sub:'imported operation',tip:line.trim(),w:1}});
+    qubits=Math.max(qubits,q2+1);
+    warnings.push('Preserved as an opaque imported gate block: '+unknown[1]);
+   }else warnings.push('Operation retained in source; visual qubit operands could not be inferred: '+line.trim().slice(0,100));
+  }
  }
  return {circuitData:{qubits:Math.max(1,Math.min(20,qubits)),gates},warnings};
 }
@@ -634,6 +700,7 @@ function visualCircuitCode(data){
   ''
  ];
  gates.forEach(g=>{
+  if(g.tg&&window.QuOLabTheoreticalGates){const c=window.QuOLabTheoreticalGates.callFor({tg:g.tg,qs:g.qs},window.QuOLabTheoreticalGates.catalog());if(c)lines.push(c);return;}
   const def=NB_GATE_DEFS[g.id];
   if(def)lines.push(def.code.replace(/\{q3\}/g,g.q3??0).replace(/\{q2\}/g,g.q2??0).replace(/\{q\}/g,g.q));
  });
@@ -651,6 +718,96 @@ function visualCircuitCode(data){
 }
 function syncCircuitCellFromCode(cell,source){
  const parsed=parseQiskitCircuitCode(source);cell.hiddenCode=String(source||'');cell.code='';cell.circuitData=parsed.circuitData;cell.visualWarnings=parsed.warnings;return parsed;
+}
+function expandResearchTheoretical(g){
+ const TGN=window.QuOLabTheoreticalGates;if(!TGN||!g.tg)throw new Error('Theoretical-gate engine is unavailable.');
+ const cat=TGN.catalog(),gt=cat&&cat.get(g.tg.id),ver=gt&&cat.version(gt,g.tg.v);
+ if(!ver||ver.status==='invalid')throw new Error('Theoretical gate '+g.tg.id+' has no valid selected version.');
+ const values=Array.isArray(g.tg.params)?g.tg.params:ver.params.map(p=>p.def);
+ const flat=TGN.flatten(ver,values.map(v=>({t:'num',v:Number(v)})),cat);
+ return flat.map(op=>{
+  const id=String(op.g).toUpperCase(),qs=op.q.map(i=>Number(g.qs[i])),out={g:id,c:[],t:[]};
+  if(['SWAP','ISWAP','RXX','RYY','RZZ'].includes(id))out.t=qs;
+  else if(id==='CSWAP'){out.c=[qs[0]];out.t=qs.slice(1);}
+  else if(id==='CCX'||id==='CCZ'){out.c=qs.slice(0,-1);out.t=[qs[qs.length-1]];}
+  else if(['CX','CNOT','CY','CZ','CH','CP','CRX','CRY','CRZ','CU1'].includes(id)){out.c=[qs[0]];out.t=[qs[1]];}
+  else if(qs.length===1)out.t=qs;
+  else {out.g='OPAQUE';out.t=qs;out.label=id;out.reason='The theoretical-gate decomposition contains a multi-qubit primitive without a supported matrix or decomposition.';}
+  if(op.matrix||op.unitary||op.operator){out.g='UNITARY';out.t=qs;out.matrix=JSON.parse(JSON.stringify(op.matrix||op.unitary||op.operator));}
+  else if(!['I','X','Y','Z','H','S','SDG','T','TDG','SX','SXDG','RX','RY','RZ','P','U','U1','U2','U3','ISWAP','RXX','RYY','RZZ','CX','CNOT','CY','CZ','CH','CP','CU1','CRX','CRY','CRZ','SWAP','CCX','TOFFOLI','CCZ','CSWAP','BARRIER','MEASURE','M'].includes(id)){
+   if(!qs.length)throw new Error('Theoretical primitive '+id+' has no qubit operands.');
+   out.g='OPAQUE';out.t=qs;out.label=id;out.reason='The theoretical-gate decomposition contains a primitive without a supported matrix or decomposition.';
+  }
+  const p=(op.p||[]).map(ast=>TGN.evalAst(ast,{}));if(p.length)out.p=p;
+  return out;
+ });
+}
+function openCircuitResearch(cellId){
+ const cell=cells.find(c=>c.id===cellId);if(!cell||cell.type!=='circuit')return;
+ try{
+  const sourceCode=String(cell.hiddenCode||'').trim();
+  let data=cell.circuitData,warnings=cell.visualWarnings||[];
+  if(sourceCode){
+   const parsed=parseQiskitCircuitCode(sourceCode);
+   const hasStructured=!!(data&&Array.isArray(data.gates)&&data.gates.length);
+   // Keep the complete editor/transpiler structure when the lightweight source parser
+   // only understands part of a custom circuit. Prefer parsed source only when complete.
+   if(!hasStructured||(!parsed.warnings.length&&parsed.circuitData.gates.length>=data.gates.length))data=parsed.circuitData;
+   warnings=parsed.warnings;
+  }
+  if(!sourceCode&&warnings.length)throw new Error('Unsupported source operations: '+warnings.join(' · '));
+  if(!sourceCode&&(!data||!Array.isArray(data.gates)))throw new Error('This cell does not contain a readable visual circuit.');
+  // Prefer the original source: the Researcher has a framework-aware importer for RZ/U,
+  // arbitrary unitary matrices, QFT and operations that have no visual-catalog entry.
+  // Always send the structured representation as a fallback, even when original source is present.
+  // The Researcher tries source parsing first and falls back to these normalized gates if a framework
+  // statement is outside its safe parser's supported syntax.
+  /*NB-ANGLE-QUEUE*/
+  const researchAngleQueue={};
+  if(sourceCode){try{parseQiskitCircuitCode(sourceCode).circuitData.gates.forEach(sg=>{
+    if(['RX','RY','RZ'].includes(sg.id)&&Array.isArray(sg.params)&&sg.params.length&&Number.isFinite(sg.params[0])){
+      (researchAngleQueue[sg.id+':'+sg.q]=researchAngleQueue[sg.id+':'+sg.q]||[]).push(sg.params[0]);}});}catch(_){}}
+  const gates=data.gates.flatMap(g=>{
+   if(g.tg)return expandResearchTheoretical(g);
+   const id=String(g.id||g.g||'').toUpperCase(),q=Number(g.q),q2=g.q2===undefined?undefined:Number(g.q2),q3=g.q3===undefined?undefined:Number(g.q3);
+   const out={g:id==='CSW'?'CSWAP':id,t:[],c:[]};
+   const controls=g.controls||g.c,targets=g.targets||g.t;
+   const suppliedMatrix=g.matrix||g.unitary||g.operator||g.block?.matrix||g.block?.unitary||null;
+   if(g.block&&!suppliedMatrix){
+    const qs=Array.isArray(g.qs)?g.qs.map(Number):[q,q2,q3].filter(Number.isInteger);
+    if(!qs.length)throw new Error('Composite gate '+String(g.block.label||id||'unknown')+' has no recoverable qubit operands.');
+    return [{g:'OPAQUE',t:qs,label:String(g.block.label||id||'composite gate'),reason:'The visual block contains metadata only; provide its gate definition or unitary matrix to simulate it.'}];
+   }
+   if(suppliedMatrix){out.g='UNITARY';out.t=Array.isArray(targets)?targets.map(Number):(Array.isArray(g.qs)?g.qs.map(Number):(Number.isInteger(q)?[q]:[]));if(!out.t.length&&Number.isInteger(q2))out.t.push(q2);out.matrix=JSON.parse(JSON.stringify(suppliedMatrix));}
+   else if(Array.isArray(controls)&&Array.isArray(targets)){out.c=controls.map(Number);out.t=targets.map(Number);}
+   else if(['CX','CNOT','CY','CZ','CH','CP','CRX','CRY','CRZ'].includes(id)){out.c=[q];out.t=[q2];}
+   else if(['CCX','TOFFOLI','CCZ'].includes(id)){out.c=[q,q2];out.t=[q3];}
+   else if(id==='CSW'||id==='CSWAP'||id==='FREDKIN'){out.c=[q];out.t=[q2,q3];}
+   else if(id==='SWAP'){out.t=[q,q2];}
+   else if(id==='M'||id==='MEASURE'){out.g='MEASURE';out.t=[q];}
+   else out.t=[q];
+   let p=[g.params,g.p,g.theta,g.angle,g.parameter,g.rotation,g.phi].find(v=>v!==undefined&&v!==null&&(!Array.isArray(v)||v.length>0));
+   /*NB-ANGLE-RECOVERY*/
+   // Un RX/RY/RZ visual puede no guardar su angulo. Se recupera del codigo de la celda por tipo y qubit.
+   if(['RX','RY','RZ'].includes(id)){
+    const queued=researchAngleQueue[id+':'+q]&&researchAngleQueue[id+':'+q].length?researchAngleQueue[id+':'+q].shift():undefined;
+    if(p===undefined&&queued!==undefined)p=[queued];
+    if(p===undefined){
+     const defCode=String(g.def?.code||NB_GATE_DEFS[id]?.code||''),dm=defCode.match(/\.(?:rx|ry|rz)\s*\(\s*([^,]+),/i);
+     const angle=dm?parseResearchAngle(dm[1],{PI:Math.PI,pi:Math.PI}):null;
+     if(angle!==null){p=[angle];warnings.push(id+' on q'+q+': its angle was not stored, so the palette default ('+dm[1].trim()+') was used.');}
+    }
+   }
+   if(p!==undefined)out.p=Array.isArray(p)?p:[p];
+   if(g.parameterResolved===false||g.resolved===false){out.g='OPAQUE';out.label=id;out.reason='Unresolved symbolic parameter: '+String(g.parameterExpression||'parameter');return [out];}
+   if(!suppliedMatrix&&['RX','RY','RZ','P','U','U2','U3','CU','CU2','CU3'].includes(out.g)&&!out.p)throw new Error(id+' is missing its exact gate parameter.');
+   if(!g.matrix&&Array.isArray(g.t)&&g.t.length>1&&!out.c.length)out.t=g.t.map(Number);
+   return [out];
+  });
+  const n=Number(data?.qubits||data?.n||1);
+  postCore('OPENQ_OPEN_CIRCUIT_RESEARCH',{source:'Quantum Notebook',returnTo:'architect-pro',cellId,sourceCode:sourceCode||null,importWarnings:warnings.slice(),circuit:{n,init:Array(n).fill('0'),gates}});
+  notify('Opening Quantum Circuit Researcher...');
+ }catch(error){notify('Research unavailable: '+String(error.message||error),5000);}
 }
 function openCircuitEditor(cellId){
  const cell=cells.find(c=>c.id===cellId);
@@ -770,7 +927,17 @@ async function checkEngine(){
     else throw new Error('HTTP '+r.status);
   }catch(e){engineOK=false;badge.textContent='● NO COMPILER';badge.className='eng-pill';}
 }
-function setEngineURL(url){engineURL=url;localStorage.setItem('openq_colab_url',url);checkEngine();notify('🌐 Engine updated');}
+function useNexusExternalEngine(){
+  const nc=window.QuOLabNexusConnectors;
+  const rec=nc&&nc.Policy&&nc.Policy.pick('ext','notebook');
+  if(!rec||!rec.ext||rec.ext.category!=='classical')return false;
+  engineURL='https://nexus-connectors.invalid';engineOK=true;
+  const badge=document.getElementById('eng-badge');
+  if(badge){badge.textContent='● NEXUS CONNECTOR ACTIVE';badge.className='eng-pill on';}
+  return true;
+}
+function persistEngineURL(url){const value=String(url||'').trim();if(!value)return '';['openq_colab_url','qcol_colab_url','nexus_colab_url'].forEach(key=>localStorage.setItem(key,value));return value;}
+function setEngineURL(url){engineURL=persistEngineURL(url);checkEngine();notify('🌐 Engine updated');}
 
 // ── QISKIT PREAMBLE ───────────────────────────────────────────
 const QISKIT_PREAMBLE=`from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, transpile
@@ -831,7 +998,7 @@ function renderOutput(outArea, d, elapsed, cellId){
     let circuitBlock=[];
     let textBlock=[];
     let inCircuit=false;
-    const _stc = (d._struct && d._struct.ops && nexusHasComposite(d._struct)) ? d._struct : null;
+    const _stc = (d._struct && Array.isArray(d._struct.ops) && d._struct.ops.length) ? d._struct : null;
     const circHtml = (blk) => {
       if(_stc){
         const nW = blk.filter(l=>/^\s*(q_?\d+|q\[\d+\]|qr\[\d+\])\s*:/.test(l)).length;
@@ -928,7 +1095,8 @@ function buildCircuitFromData(data){
   const depth = new Array(nQ).fill(0);
   const placed = gates.map(g => {
     let col;
-    if(g.block){ col=0; for(let k=g.q;k<=g.q2;k++) col=Math.max(col,depth[k]||0); const w=g.block.w||1; for(let k=g.q;k<=g.q2;k++) depth[k]=col+w; }
+    if(g.tg){ const lo=Math.min(...g.qs),hi=Math.max(...g.qs); col=0; for(let k=lo;k<=hi;k++) col=Math.max(col,depth[k]||0); for(let k=lo;k<=hi;k++) depth[k]=col+1; }
+    else if(g.block){ col=0; for(let k=g.q;k<=g.q2;k++) col=Math.max(col,depth[k]||0); const w=g.block.w||1; for(let k=g.q;k<=g.q2;k++) depth[k]=col+w; }
     else if(g.q3!==undefined){ col=Math.max(depth[g.q]||0,depth[g.q2]||0,depth[g.q3]||0); depth[g.q]=col+1;depth[g.q2]=col+1;depth[g.q3]=col+1; }
     else if(g.q2!==undefined){ col=Math.max(depth[g.q]||0,depth[g.q2]||0); depth[g.q]=col+1;depth[g.q2]=col+1; }
     else { col=depth[g.q]||0; depth[g.q]=col+1; }
@@ -956,7 +1124,8 @@ function buildCircuitFromData(data){
     const clr=g.def?.bg||'#1a4a8a';
     const sym=g.def?.sym||g.id||'?';
 
-    if(g.block){
+    if(g.tg){ html+=tgNbRender(g,left,ROW_HEIGHT); }
+    else if(g.block){
       const bw=(g.block.w||1)*step-8, bh=(g.q2-g.q+1)*ROW_HEIGHT-8;
       html+=`<div title="${escH(g.block.tip||'')}" style="position:absolute;left:${left}px;top:${g.q*ROW_HEIGHT+4}px;width:${bw}px;height:${bh}px;box-sizing:border-box;background:linear-gradient(135deg,#4a148c,#8e24aa);border:1.5px solid #ce93d8;border-radius:8px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 12px JetBrains Mono,monospace;text-align:center;overflow:hidden;padding:2px;cursor:help;">${escH(g.block.label)}<span style="font-weight:400;font-size:9px;opacity:.85;">${escH(g.block.sub||'')}</span></div>`;
     } else if(g.q3!==undefined){
@@ -1803,12 +1972,24 @@ const QCOL_PROBE_PY = [
   '            elif isinstance(__v, (list, tuple)) and __v and all(isinstance(__x, __QC) for __x in __v):',
   '                __qc = __v[-1]',
   '    if __qc is not None:',
+  '        try:',
+  "            from qiskit import transpile as __qtranspile",
+  "            __qc = __qtranspile(__qc, basis_gates=['id','x','y','z','h','s','sdg','t','tdg','sx','rx','ry','rz','p','u','cx','cy','cz','ch','crx','cry','crz','cp','swap','ccx','cswap'], optimization_level=0)",
+  '        except Exception:',
+  '            pass',
   '        __ops = []',
   '        for __ci in __qc.data:',
   '            __op = __ci.operation',
   "            if __op.name in ('barrier', 'delay'):",
   '                continue',
-  "            __d = {'n': __op.name, 'q': [__qc.find_bit(__q).index for __q in __ci.qubits]}",
+  "            __d = {'n': __op.name, 'q': [__qc.find_bit(__q).index for __q in __ci.qubits], 'p': []}",
+  '            try:',
+  "                __d['p'] = [float(__x) for __x in __op.params]",
+  '            except Exception:',
+  "                __d['p'] = []",
+  "            if __op.name.startswith('qtg_'):",
+  "                __lb = str(getattr(__op, 'label', '') or '')",
+  "                __d['info'] = {'qtg': __op.name[4:], 'v': int(__lb.split('@')[1]) if '@' in __lb else None, 'p': [float(__x) for __x in __op.params]}",
   "            if __op.name == 'PauliEvolution':",
   "                __info = {'label': 'exp(-iHt)'}",
   '                try:',
@@ -1849,9 +2030,9 @@ function nexusExtractStruct(output) {
   const text = String(output || '').replace(/__QCOL_STRUCT__(\{.*\})\n?/g, (m, js) => { try { struct = JSON.parse(js); } catch (e) {} return ''; });
   return { text, struct };
 }
-const _QOP_MAP = { h:'H', x:'X', y:'Y', z:'Z', s:'S', t:'T', sx:'SX', rx:'RX', ry:'RY', rz:'RZ', p:'RZ', cx:'CX', cz:'CZ', swap:'SWAP', cp:'CZ', ccx:'CCX', cswap:'CSW', mcx:'CCX' };
+const _QOP_MAP = { id:'I', i:'I', h:'H', x:'X', y:'Y', z:'Z', s:'S', sdg:'SDG', t:'T', tdg:'TDG', sx:'SX', rx:'RX', ry:'RY', rz:'RZ', p:'P', phase:'P', u:'U', u1:'P', u2:'U', u3:'U', cx:'CX', cnot:'CX', cy:'CY', cz:'CZ', ch:'CH', crx:'CRX', cry:'CRY', crz:'CRZ', cp:'CP', swap:'SWAP', ccx:'CCX', toffoli:'CCX', ccz:'CCZ', cswap:'CSW', mcx:'CCX' };
 const _QOP_CLR = { H:'#1a5fb4', X:'#c01c28', Y:'#7a3e99', Z:'#1c71d8', S:'#c64600', T:'#26a269', SX:'#c01c28', RX:'#0077c2', RY:'#005f6a', RZ:'#5e35b1', CX:'#007070', CZ:'#00695c', SWAP:'#1565c0', CCX:'#005f6a', CSW:'#283593', M:'#6d4c41' };
-function nexusHasComposite(st) { return (st.ops || []).some(o => o.info || (o.n !== 'measure' && !_QOP_MAP[String(o.n).toLowerCase()])); }
+function nexusHasComposite(st) { return (st.ops || []).some(o => (o.info && !o.info.qtg) || (o.n !== 'measure' && !_QOP_MAP[String(o.n).toLowerCase()])); }
 function nexusBlockLabel(o) {
   const i = o.info || {};
   if (o.n === 'PauliEvolution') {
@@ -1867,12 +2048,14 @@ function nexusStructToData(st) {
     if (o.n === 'barrier' || o.n === 'delay') continue;
     const qs = (o.q || []).filter(q => Number.isInteger(q) && q >= 0); if (!qs.length) continue;
     if (o.n === 'measure') { gates.push({ id:'M', q:qs[0], def:{ bg:_QOP_CLR.M, sym:'M' } }); continue; }
+    if (String(o.n).startsWith('qtg_') || (o.info && o.info.qtg)) { const tg = tgNbFromOp(o, qs); if (tg) { gates.push(tg); continue; } }
     const id = o.info ? null : _QOP_MAP[String(o.n).toLowerCase()];
     if (!id) { const bt = nexusBlockLabel(o); gates.push({ id:'BLK', q:Math.min(...qs), q2:Math.max(...qs), qs, def:{ bg:'#6a1b9a', sym:'▦' }, block:{ label:bt.label, sub:bt.sub, tip:bt.tip, w:o.info ? 3 : 1 } }); continue; }
     const def = { bg:_QOP_CLR[id] || '#1a4a8a', sym:id };
-    if (qs.length === 1) gates.push({ id, q:qs[0], def });
-    else if (qs.length === 2) gates.push({ id, q:Math.min(qs[0], qs[1]), q2:Math.max(qs[0], qs[1]), def });
-    else { const so = [...qs].sort((a, b) => a - b); gates.push({ id, q:so[0], q2:so[1], q3:so[2], def }); }
+    const params = Array.isArray(o.p) ? o.p.map(Number).filter(Number.isFinite) : [];
+    if (qs.length === 1) gates.push({ id, q:qs[0], ...(params.length?{params}:{}), def });
+    else if (qs.length === 2) gates.push({ id, q:Math.min(qs[0], qs[1]), q2:Math.max(qs[0], qs[1]), ...(params.length?{params}:{}), ...(['CX','CY','CZ','CH','CP','CRX','CRY','CRZ'].includes(id)?{controls:[qs[0]],targets:[qs[1]]}:{}), def });
+    else { const so = [...qs].sort((a, b) => a - b); gates.push({ id, q:so[0], q2:so[1], q3:so[2], ...(params.length?{params}:{}), ...(['CCX','CCZ','MCX'].includes(id)?{controls:qs.slice(0,-1),targets:[qs[qs.length-1]]}:id==='CSW'?{controls:[qs[0]],targets:qs.slice(1)}:{}), def }); }
   }
   return { qubits: st.nq, gates };
 }
@@ -1886,7 +2069,7 @@ async function runCell(id){
   syncCellCode(id);
   const isCircuit=true;
   const rawCode = (cell.hiddenCode||'').trim();
-  const code = QISKIT_PREAMBLE+'\n'+rawCode;
+  const code = QISKIT_PREAMBLE+'\n'+tgNbInject(rawCode);
   if(!rawCode.trim()){notify('⚛ Cell without code — edit the circuit first');return;}
   if(!code.trim())return;
   running=true;setSbRun(true);
@@ -1931,9 +2114,29 @@ function setSbRun(r,msg='',st=''){const dot=document.getElementById('sb-dot');co
 function updateStatus(){const el=document.getElementById('sb-cells-info');if(el)el.textContent=cells.length+' cells';}
 
 // ── SAVE ──────────────────────────────────────────────────
+let _cloudSaveQueue=Promise.resolve();
+function persistNotebookCloud(entry,id){
+  const run=async()=>{
+    if(!window.RepoSync)throw new Error('Cloud repository module is unavailable.');
+    // Project owners use their notebook key; the founder uses the verified founder key.
+    const editKey=RepoSync.ownKey(id)||(RepoSync.getFounderKey&&RepoSync.getFounderKey());
+    if(!editKey)throw new Error('No edit permission for the linked project notebook.');
+    const fields={title:entry.name,cell_count:entry.cells.length,content:entry.cells.map(c=>({
+      type:c.type,code:c.code||'',hiddenCode:c.hiddenCode||'',circuitData:c.circuitData||null,
+      noiseCfg:c.noiseCfg||null,researchSnapshot:c.researchSnapshot||null
+    }))};
+    let lastError;
+    for(let attempt=0;attempt<3;attempt++){
+      try{return await RepoSync.update(id,editKey,fields);}
+      catch(err){lastError=err;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*Math.pow(2,attempt)));}
+    }
+    throw lastError||new Error('Cloud notebook save failed.');
+  };
+  const next=_cloudSaveQueue.then(run,run);_cloudSaveQueue=next.catch(()=>{});return next;
+}
 function saveCurrentNb(showNotify=true){
-  if(_expositionMode)return;
-  if(!curUser)return;
+  if(_expositionMode)return Promise.resolve({local:false,cloud:false,disabled:true});
+  if(!curUser)return Promise.resolve({local:false,cloud:false,unauthenticated:true});
   cells.forEach(c=>{
     const ta=document.getElementById('ta-'+c.id);
     const mta=document.getElementById('mta-'+c.id);
@@ -1947,11 +2150,28 @@ function saveCurrentNb(showNotify=true){
   const entry={name,cells:JSON.parse(JSON.stringify(cells)),saved:new Date().toISOString()};
   if(existing>=0)nbs[existing]=entry;else nbs.unshift(entry);
   localStorage.setItem(key,JSON.stringify(nbs.slice(0,50)));
+  // Local persistence is immediate; cloud status is only reported after the server confirms the update.
+  const cloudId=window.__QNEXUS_CLOUD_NOTEBOOK_ID||(window.RepoSync&&RepoSync.getLinked(name));
   lastSaveTime=Date.now();
   const ss=document.getElementById('sb-save-status');
-  if(ss)ss.textContent='💾 Saved';
-  setTimeout(()=>{const s=document.getElementById('sb-save-status');if(s)s.textContent='✓';},2500);
-  if(showNotify)notify('💾 Saved: '+name);
+  if(cloudId&&window.RepoSync&&(RepoSync.hasOwnKey(cloudId)||(RepoSync.getFounderKey&&RepoSync.getFounderKey()))){
+    if(ss)ss.textContent='☁ Saving…';
+    if(showNotify)notify('💾 Local copy saved; synchronizing with cloud…');
+    return persistNotebookCloud(entry,cloudId).then(()=>{
+      const status=document.getElementById('sb-save-status');if(status)status.textContent='☁ Saved';
+      if(showNotify)notify('☁ Notebook saved to cloud: '+name);
+      return {local:true,cloud:true};
+    }).catch(err=>{
+      const status=document.getElementById('sb-save-status');if(status)status.textContent='⚠ Cloud retry needed';
+      console.warn('Notebook cloud save failed; local copy remains safe:',err);
+      if(showNotify)notify('Local copy saved; cloud save failed: '+(RepoSync.friendlyError?RepoSync.friendlyError(err):err.message),5000);
+      return {local:true,cloud:false,error:String(err&&err.message||err)};
+    });
+  }
+  if(ss)ss.textContent='💾 Local saved';
+  setTimeout(()=>{const status=document.getElementById('sb-save-status');if(status&&status.textContent==='💾 Local saved')status.textContent='✓';},2500);
+  if(showNotify)notify('💾 Saved locally: '+name);
+  return Promise.resolve({local:true,cloud:false,unlinked:true});
 }
 function downloadNb(){
   if(_expositionMode){notify('👁 Exposition mode — download disabled');return;}
@@ -1971,6 +2191,7 @@ function downloadNb(){
       const meta = {tags};
       if(isCircuit){ meta.hidden_code=c.hiddenCode||''; meta.circuit_data=c.circuitData||null; }
       if(c.noiseCfg) meta.noise_cfg=c.noiseCfg;
+      if(c.researchSnapshot) meta.research_snapshot=c.researchSnapshot;
       return {cell_type:c.type==='markdown'?'markdown':'code', source, metadata:meta, outputs:[], execution_count:c.exec_count};
     })};
   const blob=new Blob([JSON.stringify(nb,null,2)],{type:'application/json'});
@@ -1985,7 +2206,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // ── NOTEBOOK MANAGEMENT ─────────────────────────────────────────
-function newNotebook(){if(!confirm('Create new notebook?'))return;cells=[];execCounter=0;curCellId=null;document.getElementById('nb-name-inp').value='New Notebook';addCellAt(-1,'markdown');notify('✅ New notebook');}
+function newNotebook(){if(!confirm('Create new notebook?'))return;window.__QNEXUS_CLOUD_NOTEBOOK_ID=null;cells=[];execCounter=0;curCellId=null;document.getElementById('nb-name-inp').value='New Notebook';addCellAt(-1,'markdown');notify('✅ New notebook');}
 function importNb(){document.getElementById('import-file').click();}
 function handleImport(e){
   const file=e.target.files[0];if(!file)return;
@@ -1995,6 +2216,7 @@ function handleImport(e){
       const nb=JSON.parse(ev.target.result);
       cells=[];execCounter=0;
       const name=nb.metadata?.name||file.name.replace('.ipynb','');
+      window.__QNEXUS_CLOUD_NOTEBOOK_ID=null;
       document.getElementById('nb-name-inp').value=name;
       (nb.cells||[]).forEach(c=>{
         const src=Array.isArray(c.source)?c.source.join(''):c.source||'';
@@ -2003,7 +2225,7 @@ function handleImport(e){
         const hiddenCode = c.metadata?.hidden_code || (type==='circuit'?src:'');
         const parsed=type==='circuit'?(c.metadata?.circuit_data?{circuitData:c.metadata.circuit_data,warnings:[]}:parseQiskitCircuitCode(hiddenCode)):{circuitData:{qubits:2,gates:[]},warnings:[]};
         cells.push({id:genId(),type,code:type==='markdown'?src:'',output:'',exec_count:null,
-          mdEdit:false,errorLine:null,hiddenCode,circuitData:parsed.circuitData,editorOpen:type==='circuit',visualWarnings:parsed.warnings,noiseCfg:c.metadata?.noise_cfg||null});
+          mdEdit:false,errorLine:null,hiddenCode,circuitData:parsed.circuitData,editorOpen:type==='circuit',visualWarnings:parsed.warnings,noiseCfg:c.metadata?.noise_cfg||null,researchSnapshot:c.metadata?.research_snapshot||null});
       });
       if(cells.length===0)addCellAt(-1,'circuit');
       else{renderCells();focusCell(cells[0].id);}
@@ -2013,13 +2235,16 @@ function handleImport(e){
   reader.readAsText(file);e.target.value='';
 }
 function getSavedNbs(){if(!curUser)return[];const key='qcol_nbs_'+(curUser.username||'dev');return JSON.parse(localStorage.getItem(key)||'[]');}
-function loadNb(name){const nbs=getSavedNbs();const nb=nbs.find(n=>n.name===name);if(!nb)return;cells=nb.cells.map(c=>{const x={...c,mdEdit:false};if(x.type==='code'||x.type==='qiskit'){syncCircuitCellFromCode(x,x.code||'');x.type='circuit';x.code='';}x.circuitData=x.circuitData||{qubits:2,gates:[]};if(x.type==='circuit')x.editorOpen=true;return x;});document.getElementById('nb-name-inp').value=nb.name;renderCells();if(cells[0])focusCell(cells[0].id);setView('notebook');notify('📂 '+nb.name);}
+function loadNb(name){const nbs=getSavedNbs();const nb=nbs.find(n=>n.name===name);if(!nb)return;window.__QNEXUS_CLOUD_NOTEBOOK_ID=window.RepoSync?RepoSync.getLinked(name):null;cells=nb.cells.map(c=>{const x={...c,mdEdit:false};if(x.type==='code'||x.type==='qiskit'){syncCircuitCellFromCode(x,x.code||'');x.type='circuit';x.code='';}x.circuitData=x.circuitData||{qubits:2,gates:[]};if(x.type==='circuit')x.editorOpen=true;return x;});document.getElementById('nb-name-inp').value=nb.name;renderCells();if(cells[0])focusCell(cells[0].id);setView('notebook');notify('📂 '+nb.name);}
 function deleteNb(name){if(!confirm('Delete "'+name+'"?'))return;const key='qcol_nbs_'+(curUser?.username||'dev');localStorage.setItem(key,JSON.stringify(getSavedNbs().filter(n=>n.name!==name)));refreshNbs();notify('🗑 Deleted');}
 function refreshNbs(){
   const grid=document.getElementById('nb-grid');if(!grid)return;
   const nbs=getSavedNbs();
-  if(!nbs.length){grid.innerHTML=`<div class="nb-empty-state"><div class="nb-empty-icon">📓</div><div class="nb-empty-ttl">No saved notebooks</div></div>`;return;}
-  grid.innerHTML=nbs.map(nb=>`<div class="nb-card"><div class="nb-card-hdr"><div class="nb-card-title">${escH(nb.name)}</div><div class="nb-card-badge">${nb.cells?.length||0} cells</div></div><div class="nb-card-body"><div class="nb-card-meta">${new Date(nb.saved).toLocaleDateString()}</div><div class="nb-card-actions"><button class="btn-edit-nb" onclick="loadNb('${escH(nb.name)}')">📝 Edit</button><button class="btn-pub-nb" onclick="loadNb('${escH(nb.name)}');showPublish()">📤</button><button class="btn-del-nb" onclick="deleteNb('${escH(nb.name)}')">🗑</button></div></div></div>`).join('');
+  if(!nbs.length){
+    grid.innerHTML=`<div class="nb-empty-state"><div class="nb-empty-icon">📓</div><div class="nb-empty-ttl">No saved local notebooks</div></div>`;
+  }else{
+    grid.innerHTML=nbs.map(nb=>`<div class="nb-card"><div class="nb-card-hdr"><div class="nb-card-title">${escH(nb.name)}</div><div class="nb-card-badge">${nb.cells?.length||0} cells</div></div><div class="nb-card-body"><div class="nb-card-meta">${new Date(nb.saved).toLocaleDateString()}</div><div class="nb-card-actions"><button class="btn-edit-nb" onclick="loadNb('${escH(nb.name)}')">📝 Edit</button><button class="btn-pub-nb" onclick="loadNb('${escH(nb.name)}');showPublish()">💾</button><button class="btn-del-nb" onclick="deleteNb('${escH(nb.name)}')">🗑</button></div></div></div>`).join('');
+  }
 }
 async function showPublish(){
   if(_expositionMode)return;
@@ -2030,8 +2255,8 @@ async function showPublish(){
   const note=document.getElementById('pub-note');
   const linked=window.RepoSync?RepoSync.getLinked(name):null;
   if(note) note.textContent=(linked&&RepoSync.hasOwnKey(linked))
-    ?'☁️ This notebook is already published. Publishing again UPDATES it (no duplicates).'
-    :'☁️ Published notebooks are visible to everyone in Projects right away.';
+    ?'This notebook already exists in Projects. Saving again UPDATES the same repository record.'
+    :'The notebook is saved in the shared Projects repository and opened from Projects.';
   document.getElementById('pub-modal').classList.add('open');
   if(linked&&RepoSync.hasOwnKey(linked)){
     try{
@@ -2065,31 +2290,33 @@ async function publishNb(){
   // solo lo necesario: sin salidas (pueden pesar mucho) ni estados de edición
   const clean=cells.map(c=>({type:c.type,code:c.code||'',hiddenCode:c.hiddenCode||'',circuitData:c.circuitData||null,noiseCfg:c.noiseCfg||null}));
   const btn=document.getElementById('pub-btn');
-  if(btn){btn.disabled=true;btn.textContent='⏳ Publishing...';}
+  if(btn){btn.disabled=true;btn.textContent='⏳ Saving...';}
   const authorName = (curUser && curUser.name) ? curUser.name : 'Anonymous';
   const meta={title:title,description:desc,tags:tags,cell_count:clean.length,est_minutes:Math.max(5,clean.length*2),content:clean};
   try{
     let updated=false;
-    const linked=RepoSync.getLinked(localName);
-    const key=linked?RepoSync.ownKey(linked):null;
+    const linked=window.__QNEXUS_CLOUD_NOTEBOOK_ID||RepoSync.getLinked(localName);
+    const key=linked?(RepoSync.ownKey(linked)||(RepoSync.getFounderKey&&RepoSync.getFounderKey())):null;
+    if(linked&&!key)throw new Error('This Projects notebook is read-only for the current account.');
     if(linked&&key){
       try{
         await RepoSync.update(linked,key,meta);
         updated=true;
       }catch(e){
-        if(!/not_found/i.test(e.message))throw e;   // si lo borraron, se publica de nuevo
+        if(!/not_found/i.test(e.message))throw e;
       }
     }
     if(!updated){
       const id=await RepoSync.create(Object.assign({kind:'nb',author:authorName},meta));
       RepoSync.link(localName,id);
+      window.__QNEXUS_CLOUD_NOTEBOOK_ID=id;
     }
     closePublish();
-    notify((updated?'✅ Updated: ':'✅ Published: ')+title);
+    notify((updated?'✅ Updated in Projects: ':'✅ Saved to Projects: ')+title);
   }catch(e){
     notify('❌ '+RepoSync.friendlyError(e),4500);
   }finally{
-    if(btn){btn.disabled=false;btn.textContent='📤 Publish';}
+    if(btn){btn.disabled=false;btn.textContent='💾 Save to Projects';}
   }
 }
 function setView(v){
@@ -2159,6 +2386,13 @@ function initMarkdown(){
     return'';
   }});
 }
+async function typesetMath(el){
+  if(!el)return false;
+  const typeset=window.MathJax&&window.MathJax.typesetPromise;
+  if(typeof typeset!=='function')return false;
+  try{await typeset.call(window.MathJax,[el]);return true;}
+  catch(error){console.warn('[Quantum Notebook] MathJax rendering skipped:',error);return false;}
+}
 async function renderMdPreview(cellId){
   const cell=cells.find(c=>c.id===cellId);
   if(!cell||cell.type!=='markdown')return;
@@ -2166,7 +2400,7 @@ async function renderMdPreview(cellId){
   if(!md)initMarkdown();
   div.innerHTML=md?md.render(cell.code||''):`<pre>${escH(cell.code||'')}</pre>`;
   if(window.hljs)div.querySelectorAll('pre code').forEach(b=>hljs.highlightElement(b));
-  if(window.MathJax){try{await MathJax.typesetPromise([div]);}catch(e){}}
+  await typesetMath(div);
 }
 function renderMdFull(text){
   if(!md)initMarkdown();
@@ -2350,6 +2584,7 @@ function buildCellEl(cell,i){
           <button class="circ-edit-btn" onclick="event.stopPropagation();openCircuitEditor('${cell.id}')">
             ✏ Edit Circuit
           </button>
+          ${(hasCircuit||hasCode)?`<button class="circ-edit-btn" style="background:rgba(0,200,255,.1);border-color:rgba(0,200,255,.35);color:var(--bl2);" onclick="event.stopPropagation();openCircuitResearch('${cell.id}')" title="Inspect ideal state evolution step by step">⚛ Research</button>`:''}
           ${hasCode?`<button class="circ-edit-btn" style="background:rgba(0,136,255,.1);border-color:rgba(0,136,255,.3);color:var(--bl2);"
             onclick="event.stopPropagation();runCell('${cell.id}')">▶ Run</button>`:''}
         </div>
@@ -2390,7 +2625,7 @@ function buildCellEl(cell,i){
         </div>`;
       setTimeout(()=>{
         const div=document.getElementById('mren-'+cell.id);
-        if(div&&window.MathJax)MathJax.typesetPromise([div]).catch(()=>{});
+        if(div)typesetMath(div);
       },50);
     }
   }
@@ -2501,12 +2736,13 @@ function showUI(user){
   loadCompilerUrlFromCloud().then(url => {
     if(url) {
       engineURL = url;
-      localStorage.setItem('openq_colab_url', url);
+      persistEngineURL(url);
       checkEngine();
     } else {
       // Fallback: try localStorage as last resort
-      const stored = localStorage.getItem('openq_colab_url') || '';
+      const stored = window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : '';
       if(stored) { engineURL=stored; checkEngine(); }
+      else useNexusExternalEngine();
     }
   });
   refreshNbs();
@@ -2523,11 +2759,8 @@ window.addEventListener('message',e=>{
       try{
         let tries=0; while(!window.RepoSync && tries++<20) await new Promise(r=>setTimeout(r,250));
         if(!window.RepoSync) throw new Error('Cloud module not loaded');
-        let row=await RepoSync.getOne(d.id,'title,content');
-        if(Array.isArray(row)) row=row[0];
-        if(!row) throw new Error('Notebook not found');
-        let cs=row.content; if(typeof cs==='string'){ try{cs=JSON.parse(cs);}catch(e){cs=[];} }
-        if(!Array.isArray(cs)) cs=[];
+        let row=await RepoSync.getContent(d.id,(err,n)=>notify('⚠️ Connection unstable — recovering shared notebook ('+n+')…',5000));
+        const cs=Array.isArray(row.content)?row.content:[];
         window.postMessage({type:'OPENQ_OPEN_NB_EXPOSITION', nb:{id:d.id,title:row.title||'Notebook',cells:cs}},'*');
         try{ parent.postMessage({type:'OPENQ_SET_ROUTE',hash:'notebook/'+d.id,title:row.title||'Notebook'},'*'); }catch(e){}
       }catch(err){ notify('❌ '+((window.RepoSync&&RepoSync.friendlyError)?RepoSync.friendlyError(err):err.message),5000); }
@@ -2544,10 +2777,39 @@ window.addEventListener('message',e=>{
     loadCompilerUrlFromCloud().then(url => {
       if(url && url !== engineURL) {
         engineURL = url;
-        localStorage.setItem('openq_colab_url', url);
+        persistEngineURL(url);
         checkEngine();
       }
     });
+  }
+
+  if(d.type === 'OPENQ_RESEARCH_RETURN'){
+    const cellId = d.cellId || _editingCellId;
+    const cell = cells.find(c => c.id === cellId);
+    if(!cell || cell.type !== 'circuit'){
+      notify('Research result received, but its original circuit cell is no longer available.',5000);
+      return;
+    }
+    if(!d.snapshot || typeof d.snapshot !== 'object'){
+      notify('Researcher returned an empty or invalid result.',5000);
+      return;
+    }
+    // Persist the complete researcher session on the originating cell, not only in the portal.
+    cell.researchSnapshot = JSON.parse(JSON.stringify(d.snapshot));
+    if (d.circuitData && Array.isArray(d.circuitData.gates)) {
+      cell.circuitData = JSON.parse(JSON.stringify(d.circuitData));
+      cell.circuitData.qubits = Number(cell.circuitData.qubits) || Number(d.snapshot.circuit?.n) || 1;
+    }
+    cell.output = '';
+    cell.exec_count = null;
+    cell.errorLine = null;
+    renderCells();
+    focusCell(cellId);
+    saveCurrentNb(false).then(result=>{
+      if(result&&result.cloud)notify('Research result saved to the original cell and confirmed in cloud.');
+      else notify('Research result saved locally; cloud synchronization is not confirmed.',5000);
+    });
+    return;
   }
 
   if(d.type === 'OPENQ_CIRCUIT_RETURN'){
@@ -2564,6 +2826,8 @@ window.addEventListener('message',e=>{
       if(cellId) focusCell(cellId);
       notify('⚛ Circuit saved to cell');
       saveCurrentNb(false);
+      // Acknowledge only after the originating cell has been restored in Notebook.
+      postCore('OPENQ_CIRCUIT_RETURNED', { handoffId: d.handoffId || null, cellId });
     } else if(d.code && !cellId){
       console.warn('OPENQ_CIRCUIT_RETURN without destination circuit cell');
     }
@@ -2576,6 +2840,8 @@ window.addEventListener('message',e=>{
   if(isOpenExpo || isLoadNb){
     const nb     = d.nb;
     const isExpo = isOpenExpo || !!d.expositionMode;
+    // Keep the originating database ID so later saves update the same row, never create duplicates.
+    if(!isExpo)window.__QNEXUS_CLOUD_NOTEBOOK_ID=nb.id||nb.repo_id||nb.nbId||null;
 
     if(!nb){ notify('❌ Notebook without data'); return; }
     if(!isExpo && !requireAuth()) return;
@@ -2612,6 +2878,11 @@ window.addEventListener('message',e=>{
       if(bb){bb.textContent='← PROJECTS';bb.title='Back to Projects';}
       renderCells();
       if(cells[0]) focusCell(cells[0].id);
+      if(d.__qnTransferId){
+        const ack={type:'OPENQ_NOTEBOOK_EXPOSITION_RENDERED',transferId:d.__qnTransferId,ok:cells.length>0,title:nb.title||nb.name||'Untitled',cells:cells.length};
+        window.__QUOLAB_EXPOSITION_ACK=ack;
+        try{window.parent.postMessage(ack,location.origin);}catch(error){console.warn('[Quantum Notebook] Exposition acknowledgement failed:',error);}
+      }
       notify('👁 Exposition mode — read the material and experiment with the code');
     } else {
       _expositionMode = false;
@@ -2632,8 +2903,8 @@ window.addEventListener('message',e=>{
 });
 
 window.addEventListener('storage',e=>{
-  if(e.key==='openq_colab_url'&&e.newValue){
-    engineURL=e.newValue;
+  if(['openq_colab_url','qcol_colab_url','nexus_colab_url'].includes(e.key)&&e.newValue){
+    engineURL=window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : e.newValue;
     checkEngine();
   }
 });
@@ -2650,11 +2921,12 @@ function initEngine(){
   loadCompilerUrlFromCloud().then(url => {
     if(url) {
       engineURL = url;
-      localStorage.setItem('openq_colab_url', url);
+      persistEngineURL(url);
       checkEngine();
     } else {
-      const s=localStorage.getItem('openq_colab_url');
+      const s=window.QuOLabNexusCore && window.QuOLabNexusCore.getEngineUrl ? window.QuOLabNexusCore.getEngineUrl() : localStorage.getItem('openq_colab_url');
       if(s){engineURL=s;checkEngine();}
+      else useNexusExternalEngine();
     }
   });
 }
@@ -2732,6 +3004,53 @@ window.addEventListener('message',e=>{
       }else if(d.requestId)qnexusActionFinish(d,{ok:false,message:'Notebook execution cell is unavailable.'});
     }
   }catch(err){qnexusActionFinish(d,{ok:false,message:err&&err.message?err.message:'Quantum Notebook action handler failed.'});console.warn('copilot hook',err);}
+});
+</script>
+
+<script>
+// ═══ Theoretical gates — Notebook glue (same catalog as Open Lab via same-origin localStorage) ═══
+const TGN = window.QuOLabTheoreticalGates, TGNUI = window.QuOLabTGUI;
+function tgNbInject(code){ try{ return TGN?TGN.injectPrelude(code,TGN.catalog()):code; }catch(e){ return code; } }
+function tgNbMake(id,v,params,qs){
+  const g=TGN.catalog().get(id); if(!g) return null;
+  const o={id:'TG',tg:{id,v,params:(params||[]).slice()},q:Math.min(...qs),qs:qs.slice(),def:{bg:'#fff',sym:g.label}};
+  if(qs.length>1) o.q2=Math.max(...qs); return o;
+}
+function tgNbGate(label,argText){
+  if(!TGN) return null; const cat=TGN.catalog(), ar=TGN.arityOf(label,cat); if(!ar) return null;
+  const args=[]; let d=0,cur=''; for(const ch of argText){ if(ch==='('||ch==='[') d++; if(ch===')'||ch===']') d--; if(ch===','&&d===0){args.push(cur.trim());cur='';} else cur+=ch; } if(cur.trim()) args.push(cur.trim());
+  if(args.length!==ar.np+ar.nq) return null;
+  const qs=args.slice(ar.np).map(Number); if(qs.some(x=>!Number.isInteger(x)||x<0)) return null;
+  const params=args.slice(0,ar.np).map(a=>{try{return TGN.evalAst(TGN.parseExpr(a.replace(/\bnp\./g,'')),{});}catch(e){return NaN;}});
+  if(params.some(x=>!Number.isFinite(x))) return null;
+  return tgNbMake(ar.gate.id,ar.version.v,params,qs);
+}
+function tgNbFromOp(o,qs){ const cat=TGN&&TGN.catalog(); const id=(o.info&&o.info.qtg)||String(o.n).slice(4); const g=cat&&cat.get(id); if(!g) return null; return tgNbMake(id,(o.info&&o.info.v)||g.current,(o.info&&o.info.p)||[],qs); }
+function tgNbRender(g,left,ROW){
+  const cat=TGN.catalog(), gt=cat.get(g.tg.id), label=gt?gt.label:'?', lo=Math.min(...g.qs), hi=Math.max(...g.qs), multi=g.qs.length>1, h=(hi-lo+1)*ROW;
+  let inner=multi?`<div style="position:absolute;left:50%;top:${ROW/2}px;bottom:${ROW/2}px;width:2px;background:#9aa7bd"></div>`:'';
+  g.qs.forEach((q,i)=>{inner+=`<div style="position:absolute;left:50%;top:${(q-lo)*ROW+ROW/2}px;transform:translate(-50%,-50%);width:38px;height:32px;border-radius:6px;background:#fff;border:2px solid #9aa7bd;color:#0a0e1a;font:800 12px JetBrains Mono,monospace;display:flex;align-items:center;justify-content:center">${escH(label)}${multi?`<sub style="font-size:8px;color:#5a6a88">${i+1}</sub>`:''}</div>`;});
+  const tip=(gt?gt.name:'missing gate')+' — right-click for matrix';
+  return `<div title="${escH(tip)}" oncontextmenu="event.preventDefault();TGNUI&&TGNUI.openDetail('${g.tg.id}',${g.tg.v})" onclick="TGNUI&&TGNUI.openDetail('${g.tg.id}',${g.tg.v})" style="position:absolute;left:${left}px;top:${lo*ROW}px;width:42px;height:${h}px;cursor:pointer">${inner}</div>`;
+}
+function tgNbOpen(){ if(!TGNUI){notify('Theoretical gates are not available');return;} TGNUI.init({notify:m=>notify(m,3500),useGate:g=>{ const lbl=g.label; const ar=TGN.arityOf(lbl,TGN.catalog()); const sample='qc.'+lbl+'('+Array(ar.np).fill('0').concat(Array.from({length:ar.nq},(_,i)=>String(i))).join(', ')+')'; try{navigator.clipboard.writeText(sample);}catch(e){} notify('Copied '+sample+' — paste it in a circuit cell (parameters first, then qubits)',5000); }}); TGNUI.openInventory(); }
+</script>
+<script>
+// Persist the research result on the originating notebook cell and save the notebook.
+window.addEventListener('message',e=>{
+ if(e.source!==window.parent||e.origin!==location.origin)return;
+ const d=e.data||{};
+ if(!['OPENQ_RESEARCH_RETURN','QUOLAB_RESEARCH_RETURN_SAVE'].includes(d.type)||!d.snapshot)return;
+ const cellId=d.cellId||d.snapshot.cellId||_editingCellId;
+ const cell=cells.find(c=>c.id===cellId);
+ if(!cell||cell.type!=='circuit'){notify('Research returned, but its originating circuit cell was not found.',5000);return;}
+ cell.researchSnapshot=d.snapshot;
+ if(d.circuitData&&Array.isArray(d.circuitData.gates))cell.circuitData=JSON.parse(JSON.stringify(d.circuitData));
+ _editingCellId=cell.id;
+ saveCurrentNb(false);
+ renderCells();
+ focusCell(cell.id);
+ notify('Research result saved to its originating circuit cell.');
 });
 </script>
 </body>

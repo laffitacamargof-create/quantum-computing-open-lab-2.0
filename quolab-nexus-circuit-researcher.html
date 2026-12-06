@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quantum Circuit Researcher · QuOLab Nexus</title>
+<style>
+:root{--bg:#05080f;--s1:#0a1222;--s2:#0f1a30;--b:rgba(0,136,255,.35);--ac:#00c8ff;--tx:#dbe7ff;--mu:#7d8fb0;--ok:#4ade80;--warn:#ffd24a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.7rem 1rem;border-bottom:1px solid var(--b);background:var(--s1);position:sticky;top:0;z-index:20}
+header h1{font-size:1rem;margin:0;letter-spacing:.08em;color:var(--ac);font-weight:600}
+header .sub{color:var(--mu);font-size:.75rem}
+.badge{font-size:.68rem;padding:.15rem .5rem;border:1px solid var(--ok);color:var(--ok);border-radius:99px;letter-spacing:.06em}
+.sp{flex:1}
+button,select,input[type=range],textarea{font:inherit;color:var(--tx)}
+button,select{background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:.45rem .8rem;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.on{background:rgba(0,200,255,.18);border-color:var(--ac)}
+main{padding:.8rem;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:.8rem}
+.panel{background:var(--s1);border:1px solid var(--b);border-radius:12px;padding:.7rem}
+.cwrap{display:flex;align-items:flex-start}
+#qcol{flex:0 0 96px;border-right:1px solid var(--b)}
+.qrow{height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.qrow canvas{width:84px;height:84px;border-radius:50%}
+.qrow .ql{font-size:.62rem;color:var(--mu);margin-top:-6px}
+#cscroll{flex:1;overflow-x:auto;overflow-y:hidden;min-width:0}
+svg text{font-family:inherit}
+.wire{stroke:#2c4a7a;stroke-width:1.6}
+.band{fill:transparent;cursor:pointer}
+.band.cur{fill:rgba(0,200,255,.09)}
+.gbox{fill:#0d2144;stroke:var(--ac);stroke-width:1.6}
+.glab{fill:var(--tx);font-size:15px;text-anchor:middle;dominant-baseline:central;font-weight:600}
+.gpar{fill:var(--mu);font-size:10px;text-anchor:middle}
+.cdot{fill:var(--ac)}
+.cline{stroke:var(--ac);stroke-width:1.6}
+.tgt{fill:#0d2144;stroke:var(--ac);stroke-width:1.6}
+.gate.todo{opacity:.38}.gate.done{opacity:.85}.gate.cur{opacity:1;filter:drop-shadow(0 0 5px var(--ac))}
+.initl{fill:var(--mu);font-size:13px;text-anchor:end}
+.ctrl{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#tl{flex:1;min-width:160px;accent-color:var(--ac);height:28px}
+#stepinfo{min-width:90px;text-align:center;color:var(--ac)}
+.msec{border-top:1px dashed var(--b);padding-top:.6rem;margin-top:.6rem}
+.msec:first-child{border-top:0;margin-top:0;padding-top:0}
+h3{margin:.1rem 0 .4rem;font-size:.85rem;color:var(--ac);letter-spacing:.06em}
+h4{margin:.5rem 0 .2rem;font-size:.78rem;color:var(--warn)}
+p{margin:.25rem 0}
+.mu{color:var(--mu)}
+.ket{font-size:1rem;overflow-wrap:anywhere}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.4rem 0;overflow-x:auto}
+.mat{display:inline-grid;gap:.15rem .8rem;padding:.2rem .5rem;border-left:2px solid var(--tx);border-right:2px solid var(--tx);border-radius:6px;text-align:center;font-size:.8rem}
+.mat span{min-width:1.4rem}
+.mat .z{color:#46618f}
+.pref{color:var(--warn)}
+.row{font-size:.78rem;color:#b9c9ea;overflow-wrap:anywhere}
+.card{background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:.5rem .7rem;margin:.4rem 0}
+.bar{display:flex;align-items:center;gap:.5rem;font-size:.75rem}
+.bar i{display:block;height:8px;background:var(--ac);border-radius:4px;min-width:1px}
+table{border-collapse:collapse;width:100%;font-size:.75rem}
+td,th{border-bottom:1px solid rgba(0,136,255,.18);padding:.25rem .4rem;text-align:left}
+tr.hist{cursor:pointer}tr.hist:hover,tr.hist.sel{background:rgba(0,200,255,.12)}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+#modal{position:fixed;inset:0;background:rgba(2,5,10,.88);display:none;z-index:50;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#modal.open{display:flex}
+#mbox{margin:auto;width:min(1100px,100%);max-height:100%;overflow:auto;background:var(--s1);border:1px solid var(--ac);border-radius:14px;padding:.8rem;display:flex;flex-wrap:wrap;gap:.8rem}
+#mleft{flex:1 1 380px;min-width:0}
+#mcv{width:100%;aspect-ratio:1;max-height:70vh;touch-action:none;background:radial-gradient(circle,#0b1a33,#050a14);border-radius:12px;cursor:grab}
+#mright{flex:1 1 320px;min-width:0}
+#dlg{position:fixed;inset:0;background:rgba(2,5,10,.88);display:none;z-index:60;align-items:center;justify-content:center;padding:1rem}
+#dlg.open{display:flex}
+#dbox{width:min(720px,100%);background:var(--s1);border:1px solid var(--ac);border-radius:14px;padding:1rem}
+textarea{width:100%;min-height:200px;background:#050a14;border:1px solid var(--b);border-radius:8px;padding:.5rem}
+#code-dialog{position:fixed;inset:0;background:rgba(2,5,10,.9);display:none;z-index:70;align-items:center;justify-content:center;padding:1rem}#code-dialog.open{display:flex}#code-box{width:min(1000px,100%);max-height:95%;overflow:auto;background:var(--s1);border:1px solid var(--ac);border-radius:14px;padding:1rem}#code-source{width:100%;min-height:48vh;resize:vertical;background:#050a14;border:1px solid var(--b);border-radius:8px;padding:.7rem;color:var(--tx);font:12px/1.5 ui-monospace,monospace}#code-status{white-space:pre-wrap;font-size:.78rem}.code-meta{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+@media(max-width:640px){#qcol{flex-basis:84px}.qrow canvas{width:72px;height:72px}header h1{font-size:.9rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>QUANTUM CIRCUIT RESEARCHER</h1>
+  <span class="badge" title="No gate errors, decoherence or measurement noise">IDEAL · NOISE OFF</span>
+  <span class="sub" id="meta">no circuit</span>
+  <span class="sp"></span>
+  <button id="btn-import-code" type="button">Paste / Import Code</button><button id="btn-return-save" type="button" style="display:none" title="Save this research session and return to the calling tool">↩ Return &amp; Save</button><button id="btn-load">Load circuit</button>
+</header>
+<main>
+  <section class="panel">
+    <div class="cwrap"><div id="qcol"></div><div id="cscroll"></div></div>
+  </section>
+  <section class="panel ctrl" aria-label="Playback controls">
+    <button id="b-restart" title="Restart (Home)">⏮</button>
+    <button id="b-prev" title="Previous step (←)">◀</button>
+    <button id="b-play" title="Play / Pause (Space)">▶ Play</button>
+    <button id="b-next" title="Next step (→)">▶|</button>
+    <input type="range" id="tl" min="0" max="0" value="0" aria-label="Step timeline">
+    <span id="stepinfo">0 / 0</span>
+    <label class="mu">Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+  </section>
+  <section class="panel" id="math" aria-live="polite"></section>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true" aria-label="Bloch sphere research window">
+  <div id="mbox">
+    <div id="mleft">
+      <canvas id="mcv"></canvas>
+      <div class="ctrl" style="margin-top:.5rem">
+        <button id="m-prev" type="button" title="Previous operation">◀</button>
+        <button id="m-play" type="button" title="Play or pause the enlarged Bloch evolution">▶ Play</button>
+        <button id="m-next" type="button" title="Next operation">▶|</button>
+        <input id="m-tl" type="range" min="0" max="0" value="0" aria-label="Bloch evolution timeline" style="flex:1;min-width:120px;accent-color:var(--ac)">
+        <span id="m-stepinfo" class="mu" style="min-width:64px;text-align:center">0 / 0</span>
+        <button id="m-reset">Reset view</button>
+        <button id="m-trail" class="on">Trail</button>
+        <span class="sp"></span><button id="m-close">✕ Close</button>
+      </div>
+      <p class="mu" style="font-size:.7rem">Drag to rotate · wheel / pinch to zoom · solid arrow = current step, dashed = previous step</p>
+    </div>
+    <div id="mright"></div>
+  </div>
+</div>
+
+<div id="dlg">
+  <div id="dbox">
+    <h3>Load circuit</h3>
+    <p class="mu" style="font-size:.75rem">JSON: <code>{"n":2,"init":["0","0"],"gates":[{"g":"H","t":[0]},{"g":"CX","c":[0],"t":[1]}]}</code> · gates: I X Y Z H S SDG T TDG SX RX RY RZ P U CX CY CZ CH CP CRX CRY CRZ SWAP CCX CCZ CSWAP</p>
+    <div class="ctrl" style="margin-bottom:.4rem"><select id="preset"></select><button id="d-fill">Use preset</button></div>
+    <textarea id="dtxt" spellcheck="false"></textarea>
+    <p id="derr" class="bad"></p>
+    <div class="ctrl"><button id="d-ok" class="on">Load</button><button id="d-cancel">Cancel</button></div>
+  </div>
+</div>
+
+<div id="code-dialog" role="dialog" aria-modal="true" aria-label="Import quantum circuit source code">
+ <div id="code-box">
+  <div class="code-meta"><h3 style="margin:0">PASTE CIRCUIT CODE</h3><span class="sp"></span><span class="badge">AUTO DETECT</span></div>
+  <p class="mu">Paste a circuit-building snippet from Qiskit, Cirq, PennyLane or Amazon Braket. It supports rotation parameters, custom unitary matrices and QFT where expressed in the supported syntax. Interpretation runs locally on Founder CPU; no model router, cloud backend or network calls are used.</p>
+  <textarea id="code-source" spellcheck="false" placeholder="from qiskit import QuantumCircuit&#10;qc = QuantumCircuit(2)&#10;qc.h(0)&#10;qc.cx(0, 1)"></textarea>
+  <div class="code-meta"><span id="code-framework" class="mu">Framework: waiting for code</span><span class="sp"></span><button id="code-detect">Detect &amp; Preview</button><button id="code-run" class="on">Interpret &amp; Research</button><button id="code-close">Close</button></div>
+  <p id="code-status" class="mu">The importer interprets supported gate calls, parameterized circuit functions, safe numeric expressions and literal unitary matrices. It never executes pasted Python or arbitrary control flow.</p>
+ </div>
+</div>
+
+<script>
+/*CORE-START*/
+const EPS = 1e-10, SQ = Math.SQRT1_2;
+const C = (re, im = 0) => [re, im];
+const cexp = t => [Math.cos(t), Math.sin(t)];
+const BASE = {
+  I:  () => [[C(1), C(0)], [C(0), C(1)]],
+  X:  () => [[C(0), C(1)], [C(1), C(0)]],
+  Y:  () => [[C(0), C(0, -1)], [C(0, 1), C(0)]],
+  Z:  () => [[C(1), C(0)], [C(0), C(-1)]],
+  H:  () => [[C(SQ), C(SQ)], [C(SQ), C(-SQ)]],
+  S:  () => [[C(1), C(0)], [C(0), C(0, 1)]],
+  SDG:() => [[C(1), C(0)], [C(0), C(0, -1)]],
+  T:  () => [[C(1), C(0)], [C(0), cexp(Math.PI / 4)]],
+  TDG:() => [[C(1), C(0)], [C(0), cexp(-Math.PI / 4)]],
+  SX: () => [[C(.5, .5), C(.5, -.5)], [C(.5, -.5), C(.5, .5)]],
+  SXDG: () => [[C(.5, -.5), C(.5, .5)], [C(.5, .5), C(.5, -.5)]],
+  RX: p => { const c = Math.cos(p[0] / 2), s = Math.sin(p[0] / 2); return [[C(c), C(0, -s)], [C(0, -s), C(c)]]; },
+  RY: p => { const c = Math.cos(p[0] / 2), s = Math.sin(p[0] / 2); return [[C(c), C(-s)], [C(s), C(c)]]; },
+  RZ: p => [[cexp(-p[0] / 2), C(0)], [C(0), cexp(p[0] / 2)]],
+  P:  p => [[C(1), C(0)], [C(0), cexp(p[0])]],
+  U:  p => { const c = Math.cos(p[0] / 2), s = Math.sin(p[0] / 2), e1 = cexp(p[2]), e2 = cexp(p[1]), e3 = cexp(p[1] + p[2]);
+    return [[C(c), [-s * e1[0], -s * e1[1]]], [[s * e2[0], s * e2[1]], [c * e3[0], c * e3[1]]]]; },
+  SWAP: null
+};
+const NPARAM = { RX: 1, RY: 1, RZ: 1, P: 1, U: 3, RXX: 1, RYY: 1, RZZ: 1 };
+const ALIAS = {
+  I: { b: 'I', k: 0 }, ID: { b: 'I', k: 0 }, X: { b: 'X', k: 0 }, Y: { b: 'Y', k: 0 }, Z: { b: 'Z', k: 0 }, H: { b: 'H', k: 0 },
+  S: { b: 'S', k: 0 }, SDG: { b: 'SDG', k: 0 }, SDAG: { b: 'SDG', k: 0 }, T: { b: 'T', k: 0 }, TDG: { b: 'TDG', k: 0 }, TDAG: { b: 'TDG', k: 0 },
+  SX: { b: 'SX', k: 0 }, SXDG: { b: 'SXDG', k: 0 }, RX: { b: 'RX', k: 0 }, RY: { b: 'RY', k: 0 }, RZ: { b: 'RZ', k: 0 },
+  P: { b: 'P', k: 0 }, PHASE: { b: 'P', k: 0 }, U1: { b: 'P', k: 0 }, U: { b: 'U', k: 0 }, U3: { b: 'U', k: 0 },
+  CX: { b: 'X', k: 1 }, CNOT: { b: 'X', k: 1 }, CY: { b: 'Y', k: 1 }, CZ: { b: 'Z', k: 1 }, CH: { b: 'H', k: 1 },
+  U2: { b: 'U', k: 0 },
+  CP: { b: 'P', k: 1 }, CPHASE: { b: 'P', k: 1 }, CU1: { b: 'P', k: 1 },
+  CU: { b: 'U', k: 1 }, CU2: { b: 'U', k: 1 }, CU3: { b: 'U', k: 1 },
+  CRX: { b: 'RX', k: 1 }, CRY: { b: 'RY', k: 1 }, CRZ: { b: 'RZ', k: 1 }, CSX: { b: 'SX', k: 1 },
+  CCX: { b: 'X', k: 2 }, TOFFOLI: { b: 'X', k: 2 }, CCZ: { b: 'Z', k: 2 }, MCX: { b: 'X', k: 1 }, MCZ: { b: 'Z', k: 1 },
+  ISWAP: { b: 'ISWAP', k: 0 }, RXX: { b: 'RXX', k: 0 }, RYY: { b: 'RYY', k: 0 }, RZZ: { b: 'RZZ', k: 0 },
+  SWAP: { b: 'SWAP', k: 0 }, CSWAP: { b: 'SWAP', k: 1 }, FREDKIN: { b: 'SWAP', k: 1 },
+  OPAQUE: { skip: true, warn: true }, BARRIER: { skip: true }, MEASURE: { skip: true, warn: true }, M: { skip: true, warn: true }
+};
+const toArr = v => v === undefined || v === null ? [] : Array.isArray(v) ? v : [v];
+
+function matrixComplex(z) {
+  if (typeof z === 'number' && Number.isFinite(z)) return [z, 0];
+  if (Array.isArray(z) && z.length === 2 && z.every(Number.isFinite)) return [z[0], z[1]];
+  if (z && typeof z === 'object' && Number.isFinite(z.re) && Number.isFinite(z.im)) return [z.re, z.im];
+  throw new Error('Matrix entries must be real numbers, [real, imaginary] pairs, or {re, im} objects.');
+}
+function fourierMatrix(k) {
+  const d = 1 << k, out = [];
+  for (let row = 0; row < d; row++) {
+    const line = [];
+    for (let col = 0; col < d; col++) { const a = 2 * Math.PI * row * col / d; line.push([Math.cos(a) / Math.sqrt(d), Math.sin(a) / Math.sqrt(d)]); }
+    out.push(line);
+  }
+  return out;
+}
+function validateUnitary(M, k) {
+  const d = 1 << k;
+  if (!Array.isArray(M) || M.length !== d || M.some(row => !Array.isArray(row) || row.length !== d)) throw new Error('A k-qubit operator matrix must be square with dimension 2^k.');
+  const A = M.map(row => row.map(matrixComplex));
+  for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) {
+    let re = 0, im = 0;
+    for (let q = 0; q < d; q++) { const a=A[q][i], b=A[q][j]; re += a[0]*b[0]+a[1]*b[1]; im += a[0]*b[1]-a[1]*b[0]; }
+    if (Math.abs(re-(i===j?1:0)) > 1e-7 || Math.abs(im) > 1e-7) throw new Error('The supplied operator matrix is not unitary (U†U ≠ I).');
+  }
+  return A;
+}
+function normalizeGate(raw, n, warnings) {
+  const nameRaw = String(raw.g || raw.name || raw.gate || raw.type || (raw.matrix || raw.unitary || raw.operator ? 'UNITARY' : '')).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let def = ALIAS[nameRaw];
+  const suppliedMatrix = raw.matrix || raw.unitary || raw.operator;
+  if (!def && (suppliedMatrix || nameRaw === 'QFT' || nameRaw === 'FOURIER')) def = { b: 'MATRIX', k: 0 };
+  if (!def) throw new Error('Unsupported gate: ' + (nameRaw || '(empty)'));
+  if (raw.parameterResolved === false || raw.resolved === false) { if (warnings) warnings.push((raw.label || nameRaw) + ' not simulated: unresolved symbolic parameter ' + String(raw.parameterExpression || 'unknown') + '. Resolve it to a numeric value or provide a unitary definition.'); return null; }
+  if (def.skip) { if (def.warn && warnings) warnings.push(nameRaw === 'OPAQUE' ? ((raw.label || 'Composite gate') + ' preserved but not simulated: ' + String(raw.reason || 'provide its decomposition or unitary matrix.')) : nameRaw + ' ignored: the researcher shows ideal unitary evolution.'); return null; }
+  let c = toArr(raw.c ?? raw.controls ?? raw.control).map(Number);
+  let t = toArr(raw.t ?? raw.targets ?? raw.target).map(Number);
+  const qs = toArr(raw.q ?? raw.qubits ?? raw.qubit ?? raw.wires).map(Number);
+  if (def.b === 'MATRIX') {
+    if (!t.length && qs.length) t = qs;
+    if (!t.length) throw new Error(nameRaw + ' needs an ordered target-qubit list.');
+    const matrix = suppliedMatrix ? validateUnitary(suppliedMatrix, t.length) : fourierMatrix(t.length);
+    const all = c.concat(t);
+    if (!all.every(q => Number.isInteger(q) && q >= 0 && q < n)) throw new Error(nameRaw + ': qubit index out of range 0..' + (n - 1));
+    if (new Set(all).size !== all.length) throw new Error(nameRaw + ': a qubit is used twice');
+    return { name: nameRaw, base: 'MATRIX', c, t, params: [], matrix, layer: raw.layer };
+  }
+  if (!t.length && qs.length) { if (!c.length) { c = qs.slice(0, def.k); t = qs.slice(def.k); } else t = qs; }
+  const need = (def.b === 'SWAP' || ['ISWAP','RXX','RYY','RZZ'].includes(nameRaw)) ? 2 : 1;
+  if (t.length !== need) throw new Error(nameRaw + ' needs ' + need + ' target qubit(s)');
+  if (c.length < def.k) throw new Error(nameRaw + ' needs ' + def.k + ' control qubit(s)');
+  const all = c.concat(t);
+  if (!all.every(q => Number.isInteger(q) && q >= 0 && q < n)) throw new Error(nameRaw + ': qubit index out of range 0..' + (n - 1));
+  if (new Set(all).size !== all.length) throw new Error(nameRaw + ': a qubit is used twice');
+  const parameterValue = [raw.p, raw.params, raw.theta, raw.angle, raw.phi, raw.parameter, raw.rotation, raw.lambda].find(v => v !== undefined && v !== null && (!Array.isArray(v) || v.length > 0));
+  let params = toArr(parameterValue).map(Number);
+  // U2/CU2 = U(π/2, φ, λ); normalized snapshots may already contain all three parameters.
+  if ((nameRaw === 'U2' || nameRaw === 'CU2') && params.length === 2) params = [Math.PI / 2, ...params];
+  // Qiskit's controlled-U carries a fourth global-phase parameter. Once controlled,
+  // that phase is observable, so preserve it by folding it into the 2x2 target matrix.
+  if (nameRaw === 'CU' && params.length === 4 && params.every(Number.isFinite)) {
+    const baseMatrix=BASE.U(params.slice(0,3)), phase=cexp(params[3]);
+    const matrix=baseMatrix.map(row=>row.map(z=>[z[0]*phase[0]-z[1]*phase[1],z[0]*phase[1]+z[1]*phase[0]]));
+    return {name:nameRaw,base:'MATRIX',c,t,params:[],matrix,layer:raw.layer};
+  }
+  if (['ISWAP','RXX','RYY','RZZ'].includes(nameRaw)) {
+    if(nameRaw!=='ISWAP'&&(params.length!==1||!Number.isFinite(params[0])))throw new Error(nameRaw+' needs one finite angle parameter.');
+    const z=C(0), theta=params[0]||0, co=Math.cos(theta/2), si=Math.sin(theta/2);
+    let matrix;
+    if(nameRaw==='ISWAP') matrix=[[C(1),z,z,z],[z,z,C(0,1),z],[z,C(0,1),z,z],[z,z,z,C(1)]];
+    else if(nameRaw==='RXX') matrix=[[C(co),z,z,C(0,-si)],[z,C(co),C(0,-si),z],[z,C(0,-si),C(co),z],[C(0,-si),z,z,C(co)]];
+    else if(nameRaw==='RYY') matrix=[[C(co),z,z,C(0,si)],[z,C(co),C(0,-si),z],[z,C(0,-si),C(co),z],[C(0,si),z,z,C(co)]];
+    else matrix=[[cexp(-theta/2),z,z,z],[z,cexp(theta/2),z,z],[z,z,cexp(theta/2),z],[z,z,z,cexp(-theta/2)]];
+    return {name:nameRaw,base:'MATRIX',c,t,params:[],matrix,layer:raw.layer};
+  }
+  const np = NPARAM[def.b] || 0;
+  if (params.length < np || params.slice(0, np).some(x => !Number.isFinite(x))) throw new Error(nameRaw + ' needs ' + np + ' numeric parameter(s)');
+  return { name: nameRaw, base: def.b, c, t, params: params.slice(0, np), layer: raw.layer };
+}
+
+function newState(n) { const N = 1 << n; return { re: new Float64Array(N), im: new Float64Array(N) }; }
+const cloneState = s => ({ re: Float64Array.from(s.re), im: Float64Array.from(s.im) });
+const INIT = { '0': [C(1), C(0)], '1': [C(0), C(1)], '+': [C(SQ), C(SQ)], '-': [C(SQ), C(-SQ)], 'i': [C(SQ), C(0, SQ)], '-i': [C(SQ), C(0, -SQ)] };
+function initState(n, init) {
+  const st = newState(n), N = 1 << n;
+  for (let i = 0; i < N; i++) {
+    let a = [1, 0];
+    for (let q = 0; q < n; q++) {
+      const v = INIT[String((init && init[q]) ?? '0')];
+      if (!v) throw new Error('Unknown initial state "' + init[q] + '" (use 0, 1, +, -, i, -i)');
+      const z = v[(i >> (n - 1 - q)) & 1];
+      a = [a[0] * z[0] - a[1] * z[1], a[0] * z[1] + a[1] * z[0]];
+    }
+    st.re[i] = a[0]; st.im[i] = a[1];
+  }
+  return st;
+}
+
+function applyGate(st, n, g) {
+  const N = 1 << n, re = st.re, im = st.im;
+  let cm = 0; for (const q of g.c) cm |= 1 << (n - 1 - q);
+  if (g.base === 'SWAP') {
+    const pa = n - 1 - g.t[0], pb = n - 1 - g.t[1];
+    for (let i = 0; i < N; i++) {
+      if ((i & cm) !== cm) continue;
+      if (((i >> pa) & 1) === 1 && ((i >> pb) & 1) === 0) {
+        const j = (i ^ (1 << pa)) | (1 << pb);
+        let x = re[i]; re[i] = re[j]; re[j] = x; x = im[i]; im[i] = im[j]; im[j] = x;
+      }
+    }
+    return;
+  }
+  if (g.base === 'MATRIX') {
+    const k=g.t.length,d=1<<k,M=g.matrix, masks=g.t.map(q=>1<<(n-1-q)), baseMask=masks.reduce((a,b)=>a|b,0);
+    const indices=new Array(d);
+    for(let base=0;base<N;base++){
+      if((base&baseMask)!==0 || (base&cm)!==cm) continue;
+      for(let col=0;col<d;col++){let idx=base;for(let q=0;q<k;q++)if((col>>(k-1-q))&1)idx|=masks[q];indices[col]=idx;}
+      const vr=new Float64Array(d),vi=new Float64Array(d);
+      for(let col=0;col<d;col++){vr[col]=re[indices[col]];vi[col]=im[indices[col]];}
+      for(let row=0;row<d;row++){let rr=0,ii=0;for(let col=0;col<d;col++){const a=M[row][col];rr+=a[0]*vr[col]-a[1]*vi[col];ii+=a[0]*vi[col]+a[1]*vr[col];}re[indices[row]]=rr;im[indices[row]]=ii;}
+    }
+    return;
+  }
+  const M = BASE[g.base](g.params), bit = 1 << (n - 1 - g.t[0]);
+  const m00 = M[0][0], m01 = M[0][1], m10 = M[1][0], m11 = M[1][1];
+  for (let i = 0; i < N; i++) {
+    if ((i & bit) || (i & cm) !== cm) continue;
+    const j = i | bit, ar = re[i], ai = im[i], br = re[j], bi = im[j];
+    re[i] = m00[0] * ar - m00[1] * ai + m01[0] * br - m01[1] * bi;
+    im[i] = m00[0] * ai + m00[1] * ar + m01[0] * bi + m01[1] * br;
+    re[j] = m10[0] * ar - m10[1] * ai + m11[0] * br - m11[1] * bi;
+    im[j] = m10[0] * ai + m10[1] * ar + m11[0] * bi + m11[1] * br;
+  }
+}
+
+function opMatrix(gates, nq) {          // full operator of a list of gates on nq qubits (columns = images of basis states)
+  const N = 1 << nq, M = Array.from({ length: N }, () => Array.from({ length: N }, () => [0, 0]));
+  for (let j = 0; j < N; j++) {
+    const st = newState(nq); st.re[j] = 1;
+    for (const g of gates) applyGate(st, nq, g);
+    for (let i = 0; i < N; i++) M[i][j] = [Math.abs(st.re[i]) < EPS ? 0 : st.re[i], Math.abs(st.im[i]) < EPS ? 0 : st.im[i]];
+  }
+  return M;
+}
+function localOperator(g) {              // operator on the gate's own qubits, ordered (controls..., targets...)
+  const m = g.c.length + g.t.length;
+  const g2 = { ...g, c: g.c.map((_, i) => i), t: g.t.map((_, i) => g.c.length + i) };
+  return opMatrix([g2], m);
+}
+
+function schedule(gates) {
+  const explicit = gates.length && gates.every(g => Number.isInteger(g.layer) && g.layer >= 1);
+  const span = g => { const a = g.c.concat(g.t); return [Math.min(...a), Math.max(...a)]; };
+  const nq = gates.reduce((m, g) => Math.max(m, ...g.c, ...g.t), 0) + 1;
+  if (explicit) {
+    const used = {}; let ok = true;
+    for (const g of gates) { const [lo, hi] = span(g); for (let q = lo; q <= hi; q++) { const k = g.layer + ':' + q; if (used[k]) ok = false; used[k] = 1; } }
+    if (ok) { const L = Math.max(...gates.map(g => g.layer)); const layers = Array.from({ length: L }, () => []); gates.forEach(g => layers[g.layer - 1].push(g)); return layers.filter(l => l.length); }
+  }
+  const last = new Array(nq).fill(0), layers = [];
+  for (const g of gates) {
+    const [lo, hi] = span(g); let l = 0;
+    for (let q = lo; q <= hi; q++) l = Math.max(l, last[q]);
+    l++; for (let q = lo; q <= hi; q++) last[q] = l;
+    (layers[l - 1] = layers[l - 1] || []).push(g);
+  }
+  return layers;
+}
+
+function analyze(st, n) {
+  const N = 1 << n, qubits = [];
+  for (let q = 0; q < n; q++) {
+    const bit = 1 << (n - 1 - q); let r00 = 0, r11 = 0, r01r = 0, r01i = 0;
+    for (let i = 0; i < N; i++) {
+      if (i & bit) continue;
+      const j = i | bit, ar = st.re[i], ai = st.im[i], br = st.re[j], bi = st.im[j];
+      r00 += ar * ar + ai * ai; r11 += br * br + bi * bi;
+      r01r += ar * br + ai * bi; r01i += ai * br - ar * bi;      // a * conj(b)
+    }
+    const x = 2 * r01r, y = -2 * r01i, z = r00 - r11, rr = Math.hypot(x, y, z);
+    const purity = (1 + rr * rr) / 2, l1 = (1 + rr) / 2, l2 = (1 - rr) / 2;
+    const h = v => v > 1e-12 ? -v * Math.log2(v) : 0;
+    qubits.push({ x, y, z, r: rr, purity, entropy: h(l1) + h(l2), rho: [[C(r00), C(r01r, r01i)], [C(r01r, -r01i), C(r11)]] });
+  }
+  const probs = []; for (let i = 0; i < N; i++) probs.push(st.re[i] ** 2 + st.im[i] ** 2);
+  const maxEnt = Math.max(...qubits.map(q => q.entropy));
+  return { qubits, probs, maxEnt, entangled: maxEnt > 1e-6, product: qubits.every(q => q.purity > 1 - 1e-9) };
+}
+
+function parseCircuit(input) {
+  const obj = Array.isArray(input) ? { gates: input } : (input || {});
+  const rawGates = toArr(obj.gates ?? obj.ops ?? obj.operations);
+  const warnings = [];
+  const maxQ = rawGates.reduce((m, g) => Math.max(m, ...toArr(g.c ?? g.controls ?? g.control).map(Number), ...toArr(g.t ?? g.targets ?? g.target).map(Number), ...toArr(g.q ?? g.qubits ?? g.qubit ?? g.wires).map(Number)), -1);
+  const n = Number(obj.n ?? obj.qubits ?? obj.numQubits ?? (maxQ + 1));
+  if (!Number.isInteger(n) || n < 1) throw new Error('Circuit needs at least 1 qubit.');
+  if (n > 8) throw new Error('The researcher supports up to 8 qubits.');
+  const gates = rawGates.map(g => normalizeGate(g, n, warnings)).filter(Boolean);
+  return { n, init: obj.init, gates, warnings, title: obj.title || obj.name || '' };
+}
+
+function buildSim(input) {
+  const circ = parseCircuit(input), n = circ.n;
+  const layers = schedule(circ.gates);
+  const states = [initState(n, circ.init)];
+  for (const layer of layers) { const s = cloneState(states[states.length - 1]); for (const g of layer) applyGate(s, n, g); states.push(s); }
+  return { n, layers, states, an: states.map(s => analyze(s, n)), warnings: circ.warnings, title: circ.title, init: circ.init };
+}
+/*CORE-END*/
+
+/* ---------------- number / math formatting ---------------- */
+const NICE = [[1, '1'], [.5, '1/2'], [SQ, '1/√2'], [.25, '1/4'], [SQ / 2, '1/(2√2)'], [Math.sqrt(3) / 2, '√3/2'], [.75, '3/4'], [1 / 3, '1/3'], [Math.sqrt(2 / 3), '√(2/3)'], [1 / Math.sqrt(3), '1/√3'], [SQ / 4, '1/(4√2)']];
+function nreal(x) {
+  const a = Math.abs(x), s = x < 0 ? '−' : '';
+  if (a < 1e-9) return '0';
+  for (const [v, l] of NICE) if (Math.abs(a - v) < 1e-9) return s + l;
+  for (let d = 2; d <= 16; d++) { const k = Math.round(a * d); if (k && Math.abs(a - k / d) < 1e-9) return s + k + '/' + d; }
+  return s + (+a.toFixed(4)).toString();
+}
+function nimag(y) { const s = nreal(y); return s === '1' ? 'i' : s === '−1' ? '−i' : s + 'i'; }
+function cnice(z) {
+  const ra = Math.abs(z[0]) < 1e-9, rb = Math.abs(z[1]) < 1e-9;
+  if (ra && rb) return '0'; if (rb) return nreal(z[0]); if (ra) return nimag(z[1]);
+  return '(' + nreal(z[0]) + (z[1] < 0 ? ' − ' : ' + ') + nimag(Math.abs(z[1])) + ')';
+}
+const FACT = [[SQ, '1/√2'], [.5, '1/2'], [SQ / 2, '1/(2√2)'], [.25, '1/4']];
+function factor(flat) {
+  const isInt = f => flat.every(z => [z[0] / f, z[1] / f].every(v => Math.abs(v - Math.round(v)) < 1e-9 && Math.abs(Math.round(v)) <= 8));
+  if (flat.every(z => Math.abs(z[0]) < 1e-9 && Math.abs(z[1]) < 1e-9)) return null;
+  if (isInt(1)) return null;
+  for (const [f, l] of FACT) if (isInt(f)) return { f, l };
+  return null;
+}
+function matHTML(M) {
+  const rows = M.length, cols = M[0].length, flat = M.flat(), fa = factor(flat);
+  const cells = M.map(r => r.map(z => { const w = fa ? [z[0] / fa.f, z[1] / fa.f] : z, t = cnice(w); return '<span' + (t === '0' ? ' class="z"' : '') + '>' + t + '</span>'; }).join('')).join('');
+  return (fa ? '<span class="pref">' + fa.l + '</span>' : '') + '<span class="mat" style="grid-template-columns:repeat(' + cols + ',auto)">' + cells + '</span>';
+}
+const vecM = (st, N) => Array.from({ length: N }, (_, i) => [[Math.abs(st.re[i]) < EPS ? 0 : st.re[i], Math.abs(st.im[i]) < EPS ? 0 : st.im[i]]]);
+const SUB = '₀₁₂₃₄₅₆₇₈₉', sub = k => String(k).split('').map(d => SUB[+d]).join('');
+const bits = (i, n) => i.toString(2).padStart(n, '0');
+function ketHTML(st, n) {
+  const N = 1 << n, terms = [];
+  for (let i = 0; i < N; i++) {
+    const a = [st.re[i], st.im[i]]; if (Math.hypot(a[0], a[1]) < 1e-9) continue;
+    const real = Math.abs(a[1]) < 1e-9; let sign = '+', body;
+    if (real) { sign = a[0] < 0 ? '−' : '+'; const v = nreal(Math.abs(a[0])); body = v === '1' ? '' : v; }
+    else if (Math.abs(a[0]) < 1e-9) { sign = a[1] < 0 ? '−' : '+'; const v = nreal(Math.abs(a[1])); body = v === '1' ? 'i' : v + 'i'; }
+    else body = cnice(a);
+    terms.push({ sign, s: body + '|' + bits(i, n) + '⟩' });
+  }
+  if (!terms.length) return '0';
+  const fa = factor(terms.length > 1 ? Array.from({ length: N }, (_, i) => [st.re[i], st.im[i]]) : []);
+  let out = terms.map((t, k) => (k === 0 ? (t.sign === '−' ? '−' : '') : ' ' + t.sign + ' ') + t.s).join('');
+  if (fa && terms.length > 1) {
+    const inner = terms.map((t, k) => {
+      const i = parseInt(t.s.split('|')[1], 2), a = [st.re[i] / fa.f, st.im[i] / fa.f], real = Math.abs(a[1]) < 1e-9;
+      const c = real ? nreal(Math.abs(a[0])) : cnice(a), body = (c === '1' ? '' : c) + '|' + t.s.split('|')[1];
+      return (k === 0 ? (t.sign === '−' ? '−' : '') : ' ' + t.sign + ' ') + body;
+    }).join('');
+    out = '<span class="pref">' + fa.l + '</span>(' + inner + ')';
+  }
+  return out;
+}
+function purePair(rho) {
+  const k = rho[0][0][0] >= rho[1][1][0] ? 0 : 1, d = Math.sqrt(rho[k][k][0]);
+  let v = [[rho[0][k][0] / d, rho[0][k][1] / d], [rho[1][k][0] / d, rho[1][k][1] / d]];
+  const lead = Math.hypot(v[0][0], v[0][1]) > 1e-9 ? v[0] : v[1], ph = Math.atan2(lead[1], lead[0]), c = Math.cos(-ph), s = Math.sin(-ph);
+  return v.map(z => [z[0] * c - z[1] * s, z[0] * s + z[1] * c]);
+}
+function pureHTML(v) {
+  const t = (z, lab) => Math.hypot(z[0], z[1]) < 1e-9 ? '' : cnice(z) + lab;
+  const a = t(v[0], '|0⟩'), b = t(v[1], '|1⟩');
+  return a && b ? a + ' + ' + b : (a || b).replace(/^1(?=\|)/, '');
+}
+function angTxt(p) {
+  const r = p / Math.PI;
+  for (let d = 1; d <= 8; d++) { const k = Math.round(r * d); if (Math.abs(r - k / d) < 1e-9) { if (k === 0) return '0'; const n = Math.abs(k), s = k < 0 ? '−' : ''; return s + (n === 1 ? '' : n) + 'π' + (d === 1 ? '' : '/' + d); } }
+  return (+p.toFixed(3)).toString();
+}
+const LAB = { SDG: 'S†', TDG: 'T†', SX: '√X', RX: 'Rx', RY: 'Ry', RZ: 'Rz', P: 'P', U: 'U' };
+const gLabel = g => g.base === 'MATRIX' ? g.name : (LAB[g.base] || g.base);
+const gDesc = g => g.name + '(' + g.c.map(q => 'q' + q).concat(g.t.map(q => 'q' + q)).join(g.c.length ? ', ' : '') + (g.params.length ? '; ' + g.params.map(angTxt).join(', ') : '') + ')';
+const EXPLAIN = {
+  I: 'Identity: leaves the state unchanged.', X: 'Pauli-X (NOT): swaps |0⟩ and |1⟩, a π rotation about the X axis.', Y: 'Pauli-Y: a π rotation about the Y axis.', Z: 'Pauli-Z: flips the sign of |1⟩, a π rotation about the Z axis.',
+  H: 'Hadamard: π rotation about the (X+Z)/√2 axis, mapping |0⟩→|+⟩ and |1⟩→|−⟩.', S: 'S: a π/2 phase rotation about Z (|1⟩ gets a factor i).', SDG: 'S†: inverse of S, a −π/2 rotation about Z.',
+  T: 'T: a π/4 phase rotation about Z.', TDG: 'T†: inverse of T.', SX: '√X: a π/2 rotation about X.', RX: 'Rx(θ): rotation by θ about the X axis.', RY: 'Ry(θ): rotation by θ about the Y axis.',
+  RZ: 'Rz(θ): rotation by θ about the Z axis.', P: 'Phase(φ): multiplies |1⟩ by e^{iφ}.', U: 'U(θ,φ,λ): general single-qubit rotation.', SWAP: 'SWAP: exchanges the states of two qubits.'
+};
+function explainGate(g) {
+  const base = EXPLAIN[g.base] || '';
+  if (g.c.length) return 'Controlled operation: the target q' + g.t.join(', q') + ' is transformed only on the branch where control' + (g.c.length > 1 ? 's' : '') + ' q' + g.c.join(', q') + ' = |' + '1'.repeat(g.c.length) + '⟩. ' + base;
+  return base;
+}
+
+/*CODE-IMPORT-START*/
+function parseFrameworkCode(source) {
+  if (typeof source !== 'string' || !source.trim()) throw new Error('Paste circuit source code first.');
+  if (source.length > 50000) throw new Error('Code input is limited to 50 KB.');
+  // Strip Python docstrings before the safe, non-executing circuit parser scans statements.
+  const text = source.replace(/\r/g,'').replace(/("""|''')[\s\S]*?\1/g,'');
+  const low = text.toLowerCase();
+  let framework = low.includes('pennylane') || /\bqml\./i.test(text) ? 'PennyLane'
+    : low.includes('amazon-braket') || /\bbraket\./i.test(text) ? 'Amazon Braket'
+    : low.includes('cirq') || /\bLineQubit\b/.test(text) ? 'Cirq'
+    : low.includes('qiskit') || /\bQuantumCircuit\b/.test(text) ? 'Qiskit' : '';
+  if (!framework) throw new Error('Could not identify framework. Include a Qiskit, Cirq, PennyLane or Braket circuit declaration.');
+  const rawLines=text.split(/\n/).map(x=>x.replace(/#.*$/,'').trim()).filter(Boolean),lines=[];let pending='',depth=0;
+  for(const part of rawLines){pending+=(pending?' ':'')+part;for(const ch of part){if('([{'.includes(ch))depth++;else if(')]}'.includes(ch))depth--;}if(depth<=0){lines.push(pending);pending='';depth=0;}}
+  if(pending)throw new Error('Unclosed multiline expression in pasted code.');
+  const constants = { pi:Math.PI, 'math.pi':Math.PI, 'np.pi':Math.PI, 'numpy.pi':Math.PI };
+  const qubits = Object.create(null), gates = [], warnings = [];
+  let n = 0, circuitVar = 'qc', qreg = 'q';
+  const evalAngle = expr => {
+    let x=String(expr).trim().replace(/Math\.PI|math\.pi|np\.pi|numpy\.pi|\bpi\b/gi,'PI').replace(/(?:np|numpy|math|Math)\.(hypot|arctan2|atan2|sin|cos|sqrt|exp|abs)/gi,'$1');
+    const tokens=x.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+\-]?\d+)?|[A-Za-z_]\w*|\*\*|[()+\-*/,]/gi)||[];
+    if(tokens.join('').replace(/\s/g,'')!==x.replace(/\s/g,''))throw new Error('Invalid angle expression: '+expr);
+    let i=0;const funcs={hypot:(...v)=>Math.hypot(...v),arctan2:(y,x)=>Math.atan2(y,x),atan2:(y,x)=>Math.atan2(y,x),sin:v=>Math.sin(v),cos:v=>Math.cos(v),sqrt:v=>Math.sqrt(v),exp:v=>Math.exp(v),abs:v=>Math.abs(v)};
+    function atom(){const t=tokens[i++];if(t==='+')return atom();if(t==='-')return -atom();if(t==='('){const v=sum();if(tokens[i++]!==')')throw Error('Unclosed expression');return v;}
+      if(t&&/^[A-Za-z_]\w*$/.test(t)){if(tokens[i]==='('){i++;const args=[];if(tokens[i]!==')'){do{args.push(sum());if(tokens[i]!==',')break;i++;}while(i<tokens.length);}if(tokens[i++]!==')')throw Error('Unclosed function call');if(!funcs[t.toLowerCase()])throw Error('Unsupported math function: '+t);return funcs[t.toLowerCase()](...args);}if(t==='PI')return Math.PI;if(Number.isFinite(constants[t]))return constants[t];throw Error('Unknown numeric variable: '+t);}
+      const v=Number(t);if(!Number.isFinite(v))throw Error('Invalid angle');return v;}
+    function power(){let v=atom();if(tokens[i]==='**'){i++;v=Math.pow(v,atom());}return v;}
+    function product(){let v=power();while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],z=power();v=op==='*'?v*z:v/z;}return v;}
+    function sum(){let v=product();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],z=product();v=op==='+'?v+z:v-z;}return v;}
+    const v=sum();if(i!==tokens.length||!Number.isFinite(v))throw Error('Invalid angle expression: '+expr);return v;
+  };
+  const splitArgs = str => {const out=[];let cur='',depth=0,quote='';for(let i=0;i<str.length;i++){const c=str[i];if(quote){cur+=c;if(c===quote&&str[i-1]!=='\\')quote='';continue;}if(c==='"'||c==="'"){quote=c;cur+=c;continue;}if('([{'.includes(c))depth++;if(')]}'.includes(c))depth--;if(c===','&&depth===0){out.push(cur.trim());cur='';}else cur+=c;}if(cur.trim())out.push(cur.trim());return out;};
+  const ints = expr => {const a=expr.match(/-?\d+/g);return a?a.map(Number):[];};
+  const qid = expr => {const z=String(expr).trim();let m=z.match(/(?:\w+\.)?\[(\d+)\]/);if(m)return +m[1];m=z.match(/(?:LineQubit|GridQubit)\((\d+)/);if(m)return +m[1];m=z.match(/^q(\d+)$/i);if(m)return +m[1];if(qubits[z]!==undefined)return qubits[z];if(/^\d+$/.test(z))return +z;throw new Error('Cannot resolve qubit reference: '+z);};
+  const wireList = expr => {const z=String(expr).trim();if(/^range\s*\(/.test(z)){const a=ints(z);return Array.from({length:Math.min(64,a[0]||0)},(_,i)=>i);}if(/^\[.*\]$/.test(z))return splitArgs(z.slice(1,-1)).map(qid);return [qid(z)];};
+  const parseMatrixLiteral = expr => {
+    let z=String(expr).trim();
+    // Accept Python/NumPy literal matrices, including np.array([...], dtype=complex).
+    const wrapped=z.match(/^(?:(?:np|numpy)\.)?array\s*\(([\s\S]*)\)$/);
+    if(wrapped){const args=splitArgs(wrapped[1]);z=(args[0]||'').trim();}
+    if(!/^\[\[/.test(z)||!z.endsWith(']]'))throw new Error('Unitary matrix must be a literal nested array (or np.array literal).');
+    return splitArgs(z.slice(1,-1)).map(row=>splitArgs(row.trim().slice(1,-1)).map(v=>{
+      const c=v.trim().match(/^complex\((.*?),(.*?)\)$/);if(c)return [evalAngle(c[1]),evalAngle(c[2])];
+      const im=v.trim().match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([+-])\s*((?:\d+(?:\.\d*)?|\.\d+))j$/);
+      if(im)return [Number(im[1]),(im[2]==='-'?-1:1)*Number(im[3])];
+      if(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))j$/i.test(v.trim()))return [0,Number(v.trim().slice(0,-1))];
+      if(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v.trim()))return Number(v);
+      throw new Error('Unsupported matrix element: '+v);
+    }));
+  };
+  const functionDefs=Object.create(null), functionBodyLines=new Set(), sourceLines=text.split('\n');
+  for(let i=0;i<sourceLines.length;i++){
+    const dm=sourceLines[i].match(/^(\s*)def\s+([A-Za-z_]\w*)\s*\((.*?)\)\s*:/);if(!dm)continue;
+    const body=[],baseIndent=dm[1].length;
+    for(let j=i+1;j<sourceLines.length;j++){const raw=sourceLines[j];if(!raw.trim())continue;const indent=(raw.match(/^\s*/)||[''])[0].length;if(indent<=baseIndent)break;const clean=raw.trim();body.push(clean);functionBodyLines.add(clean);}
+    functionDefs[dm[2]]={args:splitArgs(dm[3]),body};
+  }
+  const add = (name, controls, targets, params=[]) => {const all=[...controls,...targets];if(!all.length||all.some(q=>!Number.isInteger(q)||q<0))throw new Error('Invalid qubit index in '+name);n=Math.max(n,...all.map(q=>q+1));gates.push({g:name,c:controls,t:targets,p:params});};
+  const addMatrix = (matrix, targets) => {if(!targets.length)throw new Error('A unitary matrix needs target wires.');if(targets.some(q=>!Number.isInteger(q)||q<0))throw new Error('Invalid unitary target wire.');n=Math.max(n,...targets.map(q=>q+1));gates.push({g:'UNITARY',c:[],t:targets,p:[],matrix});};
+  const canonical = name => ({CNOT:'CX',TOFFOLI:'CCX',CCNOT:'CCX',PAULIX:'X',PAULIY:'Y',PAULIZ:'Z',HADAMARD:'H',IDENTITY:'I',PHASESHIFT:'P',ADJOINTS:'SDG'}[name.toUpperCase()]||name.toUpperCase());
+  const qiskitMap={qft:'QFT',h:'H',x:'X',y:'Y',z:'Z',s:'S',sdg:'SDG',t:'T',tdg:'TDG',sx:'SX',rx:'RX',ry:'RY',rz:'RZ',p:'P',u:'U',u1:'P',u2:'U2',u3:'U3',cu:'CU',cu1:'CU1',cu2:'CU2',cu3:'CU3',sxdg:'SXDG',iswap:'ISWAP',rxx:'RXX',ryy:'RYY',rzz:'RZZ',cx:'CX',cnot:'CX',cy:'CY',cz:'CZ',ch:'CH',cp:'CP',crx:'CRX',cry:'CRY',crz:'CRZ',swap:'SWAP',ccx:'CCX',toffoli:'CCX',ccz:'CCZ',cswap:'CSWAP',measure:'MEASURE',barrier:'BARRIER'};
+  const pennMap={QFT:'QFT',QubitUnitary:'UNITARY',Hadamard:'H',PauliX:'X',PauliY:'Y',PauliZ:'Z',S:'S',T:'T',Identity:'I',RX:'RX',RY:'RY',RZ:'RZ',PhaseShift:'P',CNOT:'CX',CZ:'CZ',CY:'CY',CRX:'CRX',CRY:'CRY',CRZ:'CRZ',SWAP:'SWAP',Toffoli:'CCX',CSWAP:'CSWAP'};
+  const cirqMap={qft:'QFT',MatrixGate:'UNITARY',H:'H',X:'X',Y:'Y',Z:'Z',S:'S',T:'T',rx:'RX',ry:'RY',rz:'RZ',CNOT:'CX',CX:'CX',CZ:'CZ',SWAP:'SWAP',CCX:'CCX',TOFFOLI:'CCX',CCZ:'CCZ'};
+  const braketMap={qft:'QFT',unitary:'UNITARY',h:'H',x:'X',y:'Y',z:'Z',i:'I',s:'S',si:'SDG',t:'T',ti:'TDG',v:'SX',rx:'RX',ry:'RY',rz:'RZ',phaseshift:'P',cnot:'CX',cy:'CY',cz:'CZ',ch:'CH',ccnot:'CCX',swap:'SWAP',cswap:'CSWAP'};
+  for(const line of lines){if(functionBodyLines.has(line)||/^def\s+/.test(line))continue;const cm=line.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);if(cm){try{constants[cm[1]]=evalAngle(cm[2]);}catch(_){}}}
+  const parseLines=[];
+  for(const line of lines){
+    if(/^def\s+/.test(line))continue;if(functionBodyLines.has(line)){if(framework==='PennyLane'&&/^qml\./.test(line))parseLines.push(line);continue;}
+    const call=line.match(/^([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\((.*)\)\s*$/);
+    if(call&&functionDefs[call[2]]&&!call[3].includes(').')){
+      const def=functionDefs[call[2]],args=splitArgs(call[3]);if(args.length!==def.args.length)throw new Error('Wrong argument count calling '+call[2]);
+      def.args.forEach((name,i)=>{constants[name]=evalAngle(args[i]);});
+      for(const bodyLine of def.body){if(/^return\b/.test(bodyLine))continue;const assign=bodyLine.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);if(assign){try{constants[assign[1]]=evalAngle(assign[2]);continue;}catch(_){}}parseLines.push(bodyLine);}
+      continue;
+    }
+    if(/^for\b|^while\b/.test(line)||/^print\s*\(/.test(line)||/^plt\./.test(line)||/^(?:taus|P_sim|P_teo|cuentas)\s*=/.test(line)||/^qc_medido\s*=\s*\w+\.remove_final_measurements/.test(line))continue;
+    if(/^epss\s*=/.test(line)||/^eps\s*=/.test(line)||/^estilo\s*=/.test(line))continue;
+    parseLines.push(line);
+  }
+  for(const line of parseLines){
+    let m;
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(?:math\.|np\.|numpy\.)?pi\s*([*/+-])?\s*(\d+(?:\.\d+)?)?$/i))){constants[m[1]]=evalAngle(m[0].slice(m[0].indexOf('=')+1));continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(?:QuantumRegister|AncillaRegister)\(\s*(\d+)/))){qreg=m[1];n=Math.max(n,+m[2]);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*QuantumCircuit\((.*)\)/))){circuitVar=m[1];const a=splitArgs(m[2]);const nums=a.map(x=>/^\d+$/.test(x)?+x:null).filter(x=>x!==null);if(nums.length)n=Math.max(n,nums[0]);else if(a.length)n=Math.max(n,1);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(?:cirq\.)?(?:LineQubit|GridQubit)\((\d+)\)/))){qubits[m[1]]=+m[2];n=Math.max(n,+m[2]+1);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*cirq\.LineQubit\.range\(\s*(\d+)\s*\)/))){qubits[m[1]]=0;n=Math.max(n,+m[2]);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)\s*=\s*cirq\.LineQubit\.range\(\s*(\d+)\s*\)/))){const names=m[1].split(',').map(x=>x.trim()),count=+m[2];if(names.length!==count)throw new Error('LineQubit.range count does not match assigned qubit names.');names.forEach((name,i)=>qubits[name]=i);n=Math.max(n,count);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*cirq\.Circuit\(\s*\)/))){circuitVar=m[1];continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(?:qml\.)?device\([^)]*wires\s*=\s*(\d+)/i))){n=Math.max(n,+m[2]);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(?:qml\.)?device\([^)]*wires\s*=\s*range\(\s*(\d+)\s*\)/i))){n=Math.max(n,+m[2]);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/i))){constants[m[1]]=Number(m[2]);continue;}
+    if((m=line.match(/^([A-Za-z_]\w*)\s*=\s*(?:Circuit|braket\.circuits\.Circuit)\(\s*\)/))){circuitVar=m[1];continue;}
+    if(/^(from |import |@|def |return\b|#)/.test(line)||/^(?:shots|dev|device|simulator|backend|qreg|creg|theta|phi|lam|wires|n_qubits)\s*=/.test(line))continue;
+    if(/\b(measure|measure_all)\s*\(/i.test(line)||framework==='Cirq'&&/cirq\.measure\s*\(/i.test(line)){warnings.push('Measurement statements were not simulated (unitary evolution only).');continue;}
+    if(framework==='PennyLane'&&/^return\s+qml\.(state|probs|sample|counts|expval)\s*\(/i.test(line))continue;
+    if(/\b(barrier|save_statevector|draw)\s*\(/i.test(line))continue;
+    if(framework==='Qiskit'||framework==='Amazon Braket'){
+      const re=/([A-Za-z_]\w*)\.(\w+)\((.*)\)\s*$/;
+      m=line.match(re);
+      if(m&&((framework==='Qiskit'&&m[1]===circuitVar)||(framework==='Amazon Braket'&&m[1]===circuitVar))){
+        const method=m[2].toLowerCase(),args=splitArgs(m[3]),g=(framework==='Qiskit'?qiskitMap:braketMap)[method];
+        if(method==='measure_all'||method==='measure'){warnings.push('Measurement statements were not simulated (unitary evolution only).');continue;} if(method==='draw'||method==='remove_final_measurements')continue; if(method==='append'&&framework==='Qiskit'&&/^QFT\s*\(/i.test(args[0])){const qs=wireList(args[1]);add('QFT',[],qs);continue;} if(method==='append'&&framework==='Qiskit'&&/^UnitaryGate\s*\(/i.test(args[0])){const inner=args[0].slice(args[0].indexOf('(')+1,-1);addMatrix(parseMatrixLiteral(inner),wireList(args[1]));continue;} if(method==='unitary'&&framework==='Qiskit'){addMatrix(parseMatrixLiteral(args[0]),wireList(args[1]));continue;} if(g==='UNITARY'&&framework==='Amazon Braket'){addMatrix(parseMatrixLiteral(args[0]),wireList(args[1]));continue;} if(g==='QFT'&&framework==='Amazon Braket'){add('QFT',[],args.map(qid));continue;} if(!g)throw new Error('Unsupported '+framework+' operation: '+method);
+        if(g==='MEASURE'||g==='BARRIER'){if(g==='MEASURE')warnings.push('Measurement statements were not simulated (unitary evolution only).');continue;}
+        if(['RX','RY','RZ','P'].includes(g)){const q=framework==='Qiskit'?qid(args[1]):qid(args[0]),a=evalAngle(framework==='Qiskit'?args[0]:args[1]);add(g,[],[q],[a]);}
+        else if(g==='U2'){const q=qid(args[2]);add('U2',[],[q],args.slice(0,2).map(evalAngle));}
+        else if(g==='U3'){const q=qid(args[3]||args[0]);add('U3',[],[q],args.slice(0,3).map(evalAngle));}
+        else if(g==='U'){const q=qid(args[3]||args[0]);add('U',[],[q],args.slice(0,3).map(evalAngle));}
+        else if(g==='SXDG'){add('SXDG',[],[qid(args[0])]);}
+        else if(g==='ISWAP'){add('ISWAP',[],args.map(qid));}
+        else if(['RXX','RYY','RZZ'].includes(g)){add(g,[],args.slice(1,3).map(qid),[evalAngle(args[0])]);}
+        else if(['CX','CY','CZ','CH','CP','CU1','CU2','CU3','CU','CRX','CRY','CRZ','SWAP','CCX','CCZ','CSWAP'].includes(g)){
+          const paramCount=({CP:1,CU1:1,CU2:2,CU3:3,CU:4,CRX:1,CRY:1,CRZ:1})[g]||0;
+          const qs=paramCount?args.slice(paramCount,paramCount+2).map(qid):args.map(qid);
+          const k=({CX:1,CY:1,CZ:1,CH:1,CP:1,CU1:1,CU2:1,CU3:1,CU:1,CRX:1,CRY:1,CRZ:1,SWAP:0,CCX:2,CCZ:2,CSWAP:2})[g];
+          const tar=g==='SWAP'?qs:qs.slice(k);
+          if(paramCount)add(g,[qs[0]],[qs[1]],args.slice(0,paramCount).map(evalAngle));else add(g,qs.slice(0,k),tar,g==='SWAP'?[]:[]);
+        } else add(g,[],[qid(args[0])]);
+        continue;
+      }
+    }
+    if(framework==='Cirq' && (m=line.match(/^([A-Za-z_]\w*)\s*=\s*cirq\.Circuit\((.*)\)\s*$/))){
+      circuitVar=m[1];
+      for(const expr0 of splitArgs(m[2])){const expr=expr0.trim().replace(/^\[(.*)\]$/,'$1');for(const operation of splitArgs(expr)){const cm=operation.match(/cirq\.(\w+)\((.*?)\)(?:\.on\((.*?)\))?$/);if(!cm)throw new Error('Unsupported Cirq circuit expression: '+operation);const raw=cm[1],g=cirqMap[raw]||cirqMap[raw.toLowerCase()]||cirqMap[raw.toUpperCase()];if(!g)throw new Error('Unsupported Cirq gate: '+raw);const aa=splitArgs(cm[2]),qs=cm[3]?splitArgs(cm[3]).map(qid):aa.map(qid);if(g==='QFT'){add('QFT',[],qs);continue;}if(g==='UNITARY'){addMatrix(parseMatrixLiteral(aa[0]),qs);continue;}if(['RX','RY','RZ'].includes(g))add(g,[],[qs[0]],[evalAngle(aa[0])]);else if(g==='CX'||g==='CZ')add(g,[qs[0]],[qs[1]]);else if(g==='CCX')add(g,[qs[0],qs[1]],[qs[2]]);else if(g==='CCZ')add(g,[qs[0],qs[1]],[qs[2]]);else if(g==='SWAP')add(g,[],qs);else add(g,[],[qs[0]]);}}
+      continue;
+    }
+    if(framework==='Cirq'){
+      m=line.match(/cirq\.(\w+)\((.*?)\)(?:\.on\((.*?)\))?\s*$/);
+      if(m){const raw=m[1],g=cirqMap[raw]||cirqMap[raw.toUpperCase()];if(!g)throw new Error('Unsupported Cirq gate: '+raw);const a=splitArgs(m[2]),qs=m[3]?splitArgs(m[3]).map(qid):a.map(qid);if(['RX','RY','RZ'].includes(g))add(g,[],[qs[0]],[evalAngle(a[0])]);else if(g==='CX'||g==='CZ'||g==='SWAP'||g==='CCX'||g==='CCZ')add(g,g==='CCX'?[qs[0],qs[1]]:g==='CCZ'?[qs[0],qs[1]]:g==='CX'||g==='CZ'?[qs[0]]:[],g==='CCX'?[qs[2]]:g==='CCZ'?[qs[2]]:g==='CX'||g==='CZ'?[qs[1]]:qs);else add(g,[],[qs[0]]);continue;}
+    }
+    if(framework==='PennyLane'){
+      m=line.match(/qml\.(\w+)\((.*)\)\s*$/);
+      if(m){const g=pennMap[m[1]]||pennMap[m[1].toUpperCase()]||pennMap[m[1].toLowerCase()];if(!g)throw new Error('Unsupported PennyLane operation: '+m[1]);const a=splitArgs(m[2]),wireArg=a.find(x=>/^wires\s*=/.test(x)),w=wireArg?wireList(wireArg.split('=').slice(1).join('=')):wireList(a[a.length-1]);const params=a.filter(x=>!/^wires\s*=/.test(x));if(g==='QFT'){add('QFT',[],w);continue;}if(g==='UNITARY'){addMatrix(parseMatrixLiteral(params[0]),w);continue;}if(['RX','RY','RZ','P','CRX','CRY','CRZ'].includes(g)){const angle=evalAngle(params[0]);if(['CRX','CRY','CRZ'].includes(g))add(g,[w[0]],[w[1]],[angle]);else add(g,[],[w[0]],[angle]);}else if(g==='CX'||g==='CZ'||g==='CY')add(g,[w[0]],[w[1]]);else if(g==='SWAP')add(g,[],w);else if(g==='CCX')add(g,[w[0],w[1]],[w[2]]);else if(g==='CSWAP')add(g,[w[0]],[w[1],w[2]]);else add(g,[],[w[0]]);continue;}
+    }
+    if(/\b(?:qc|circuit|circ)\.[A-Za-z_]\w*\s*\(/.test(line)||/\bqml\.[A-Za-z_]\w*\s*\(/.test(line)||/\bcirq\.[A-Za-z_]\w*\s*\(/.test(line))throw new Error('Unsupported circuit statement: '+line);
+    if(/^(?:for |while |if |with |try:|except|class )/.test(line))throw new Error('Control-flow and arbitrary Python execution are disabled. Paste a straight-line circuit definition.');
+    if(/=/.test(line)&&/^[A-Za-z_]\w*\s*=/.test(line))throw new Error('Unsupported assignment (only circuit declarations and numeric constants are accepted): '+line);
+    if(!/^(?:from |import |@|def |return\b|pass\b)/.test(line)&&!/^\w+\s*\(/.test(line))throw new Error('Unsupported Python statement; only circuit-building syntax is interpreted: '+line);
+  }
+  if(!gates.length)throw new Error('No supported gate operations were found. Check the selected framework syntax.');
+  if(n<1)n=Math.max(...gates.flatMap(g=>g.c.concat(g.t)))+1;
+  if(n>8)throw new Error('Circuit has '+n+' qubits; researcher limit is 8. No qubits were truncated.');
+  const normalized=gates.map(g=>({g:g.g,c:g.c,t:g.t,p:g.p,...(g.matrix?{matrix:g.matrix}:{} )}));
+  return {framework,n,gates:normalized,warnings,title:framework+' imported circuit'};
+}
+/*CODE-IMPORT-END*/
+
+/* ---------------- app state ---------------- */
+const $ = id => document.getElementById(id);
+let RESEARCH_SESSION = { source: 'standalone', returnTo: null, cellId: null };
+const RESEARCH_EXECUTION_PROFILE = Object.freeze({ name: 'Founder CPU', mode: 'local', routing: false });
+const APP = { sim: null, step: 0, playing: false, timer: null, speed: 1, anim: null, view: { yaw: -0.6, pitch: 0.35, zoom: 1 }, mq: 0, trail: true, mview: { yaw: -0.6, pitch: 0.35, zoom: 1 } };
+const ROWH = 96, COLW = 72, PADL = 56;
+const vecOf = (k, q) => { const b = APP.sim.an[k].qubits[q]; return [b.x, b.y, b.z]; };
+function curVecs() {
+  const n = APP.sim.n, to = Array.from({ length: n }, (_, q) => vecOf(APP.step, q));
+  const a = APP.anim; if (!a) return to;
+  const t = Math.min(1, (performance.now() - a.t0) / a.dur), e = t * t * (3 - 2 * t);
+  return to.map((v, q) => {
+    const u = a.from[q], ru = Math.hypot(...u), rv = Math.hypot(...v);
+    if (ru < 1e-8 || rv < 1e-8) return v.map((c, i) => u[i] + (c - u[i]) * e);
+    const dot = Math.max(-1, Math.min(1, (u[0]*v[0] + u[1]*v[1] + u[2]*v[2])/(ru*rv)));
+    const angle = Math.acos(dot), sinAngle = Math.sin(angle);
+    let dir;
+    if (dot < -0.999999) {
+      const axis = Math.abs(u[0]/ru) < 0.8 ? [1,0,0] : [0,1,0];
+      const tangent = [u[1]*axis[2]-u[2]*axis[1], u[2]*axis[0]-u[0]*axis[2], u[0]*axis[1]-u[1]*axis[0]];
+      const tn = Math.hypot(...tangent) || 1;
+      dir = u.map((c,i) => Math.cos(Math.PI*e)*c/ru + Math.sin(Math.PI*e)*tangent[i]/tn);
+    } else if (Math.abs(sinAngle) < 1e-6) {
+      const raw = u.map((c,i) => (1-e)*c/ru + e*v[i]/rv), norm = Math.hypot(...raw) || 1;
+      dir = raw.map(c => c/norm);
+    } else {
+      const x = Math.sin((1-e)*angle)/sinAngle, y = Math.sin(e*angle)/sinAngle;
+      dir = u.map((c,i) => x*c/ru + y*v[i]/rv);
+    }
+    const radius = ru + (rv-ru)*e;
+    return dir.map(c => c*radius);
+  });
+}
+
+/* ---------------- Bloch sphere drawing ---------------- */
+function drawBloch(cv, o) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const R = Math.min(w, h) / 2 * (o.detail ? 0.68 : 0.8) * (o.zoom || 1), cx = w / 2, cy = h / 2, ya = o.yaw, pa = o.pitch;
+  const P = (x, y, z) => { const x1 = x * Math.cos(ya) - y * Math.sin(ya), y1 = x * Math.sin(ya) + y * Math.cos(ya); const y2 = y1 * Math.cos(pa) - z * Math.sin(pa), z2 = y1 * Math.sin(pa) + z * Math.cos(pa); return [cx + R * x1, cy - R * z2, y2]; };
+  const grad = g.createRadialGradient(cx - R * .3, cy - R * .3, R * .1, cx, cy, R); grad.addColorStop(0, 'rgba(40,90,170,.35)'); grad.addColorStop(1, 'rgba(8,20,50,.55)');
+  g.fillStyle = grad; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,200,255,.7)'; g.lineWidth = 1.3; g.stroke();
+  const circle = f => { let prev = null; for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2, p = f(t); if (prev) { g.strokeStyle = 'rgba(120,170,255,' + (p[2] + prev[2] > 0 ? .18 : .45) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); } prev = p; } };
+  circle(t => P(Math.cos(t), Math.sin(t), 0)); circle(t => P(Math.cos(t), 0, Math.sin(t))); circle(t => P(0, Math.cos(t), Math.sin(t)));
+  const axes = [['X', [1, 0, 0], '#ff6b6b'], ['Y', [0, 1, 0], '#5be37d'], ['Z', [0, 0, 1], '#4dabff']];
+  for (const [lab, d, col] of axes) {
+    const a = P(-d[0] * 1.12, -d[1] * 1.12, -d[2] * 1.12), b = P(d[0] * 1.12, d[1] * 1.12, d[2] * 1.12);
+    g.strokeStyle = col; g.globalAlpha = .55; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.globalAlpha = 1;
+    if (o.detail) { g.fillStyle = col; g.font = '12px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab === 'Z' ? '|0⟩ (+Z)' : '+' + lab, b[0], b[1] - (lab === 'Z' ? 9 : 0) + (lab === 'Z' ? 0 : 0)); if (lab === 'Z') g.fillText('|1⟩ (−Z)', a[0], a[1] + 10); }
+    else { g.fillStyle = col; g.font = '9px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, b[0], b[1]); }
+  }
+  if (o.trail && o.trail.length > 1) { g.strokeStyle = 'rgba(255,210,74,.35)'; g.lineWidth = 1.4; g.beginPath(); o.trail.forEach((v, i) => { const p = P(v[0], v[1], v[2]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); o.trail.forEach(v => { const p = P(v[0], v[1], v[2]); g.fillStyle = 'rgba(255,210,74,.55)'; g.beginPath(); g.arc(p[0], p[1], 2.2, 0, 7); g.fill(); }); }
+  const arrow = (v, col, dash, wd) => {
+    const len = Math.hypot(v[0], v[1], v[2]), o0 = P(0, 0, 0);
+    if (len < 0.02) { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(o0[0], o0[1], 4, 0, 7); g.stroke(); return; }
+    const t = P(v[0], v[1], v[2]); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd; g.setLineDash(dash); g.beginPath(); g.moveTo(o0[0], o0[1]); g.lineTo(t[0], t[1]); g.stroke(); g.setLineDash([]);
+    const ang = Math.atan2(t[1] - o0[1], t[0] - o0[0]), hl = o.detail ? 11 : 7; g.beginPath(); g.moveTo(t[0], t[1]); g.lineTo(t[0] - hl * Math.cos(ang - .4), t[1] - hl * Math.sin(ang - .4)); g.lineTo(t[0] - hl * Math.cos(ang + .4), t[1] - hl * Math.sin(ang + .4)); g.closePath(); g.fill();
+    g.beginPath(); g.arc(t[0], t[1], o.detail ? 4 : 3, 0, 7); g.fill();
+  };
+  if (o.prev) arrow(o.prev, 'rgba(255,160,90,.85)', [5, 4], o.detail ? 2 : 1.4);
+  const mixed = o.vec && Math.hypot(...o.vec) < 1 - 1e-6;
+  if (o.vec) arrow(o.vec, mixed ? '#ff9ef5' : '#ffd24a', [], o.detail ? 3 : 2.2);
+}
+
+/* ---------------- circuit rendering ---------------- */
+function renderCircuit() {
+  const sim = APP.sim, n = sim.n, L = sim.layers.length, W = PADL + Math.max(L, 1) * COLW + 24, H = n * ROWH, y = q => q * ROWH + ROWH / 2;
+  let s = '<svg id="csvg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Quantum circuit">';
+  for (let l = 1; l <= L; l++) s += '<rect class="band" data-l="' + l + '" x="' + (PADL + (l - 1) * COLW) + '" y="0" width="' + COLW + '" height="' + H + '"/>';
+  for (let q = 0; q < n; q++) { const ini = (sim.init && sim.init[q]) || '0'; s += '<line class="wire" x1="' + (PADL - 10) + '" x2="' + (W - 10) + '" y1="' + y(q) + '" y2="' + y(q) + '"/><text class="initl" x="' + (PADL - 16) + '" y="' + (y(q) + 5) + '">|' + ini + '⟩</text>'; }
+  sim.layers.forEach((layer, li) => layer.forEach(g => {
+    const l = li + 1, cx = PADL + li * COLW + COLW / 2, all = g.c.concat(g.t), lo = Math.min(...all), hi = Math.max(...all);
+    s += '<g class="gate" data-l="' + l + '">';
+    if (all.length > 1) s += '<line class="cline" x1="' + cx + '" x2="' + cx + '" y1="' + y(lo) + '" y2="' + y(hi) + '"/>';
+    g.c.forEach(q => s += '<circle class="cdot" cx="' + cx + '" cy="' + y(q) + '" r="6"/>');
+    if (g.base === 'SWAP') g.t.forEach(q => s += '<path class="cline" d="M' + (cx - 8) + ' ' + (y(q) - 8) + 'L' + (cx + 8) + ' ' + (y(q) + 8) + 'M' + (cx + 8) + ' ' + (y(q) - 8) + 'L' + (cx - 8) + ' ' + (y(q) + 8) + '"/>');
+    else if (g.base === 'X' && g.c.length) s += '<circle class="tgt" cx="' + cx + '" cy="' + y(g.t[0]) + '" r="13"/><path class="cline" d="M' + (cx - 13) + ' ' + y(g.t[0]) + 'H' + (cx + 13) + 'M' + cx + ' ' + (y(g.t[0]) - 13) + 'V' + (y(g.t[0]) + 13) + '"/>';
+    else if (g.base === 'Z' && g.c.length) s += '<circle class="cdot" cx="' + cx + '" cy="' + y(g.t[0]) + '" r="6"/>';
+    else s += '<rect class="gbox" x="' + (cx - 22) + '" y="' + (y(g.t[0]) - 20) + '" width="44" height="40" rx="8"/><text class="glab" x="' + cx + '" y="' + y(g.t[0]) + '">' + gLabel(g) + '</text>' + (g.params.length ? '<text class="gpar" x="' + cx + '" y="' + (y(g.t[0]) + 32) + '">' + g.params.map(angTxt).join(',') + '</text>' : '');
+    s += '</g>';
+  }));
+  $('cscroll').innerHTML = s + '</svg>';
+  $('qcol').innerHTML = Array.from({ length: n }, (_, q) => '<div class="qrow" data-q="' + q + '" title="Open Bloch sphere of q' + q + '"><canvas id="bl' + q + '"></canvas><span class="ql" id="ql' + q + '">q' + q + '</span></div>').join('');
+  $('cscroll').firstChild.addEventListener('click', e => { const el = e.target.closest('[data-l]'); setStep(el ? +el.dataset.l : 0); });
+  $('qcol').addEventListener('click', e => { const r = e.target.closest('.qrow'); if (r) openModal(+r.dataset.q); });
+}
+function highlight() {
+  document.querySelectorAll('#csvg [data-l]').forEach(el => { const l = +el.dataset.l, c = l < APP.step ? 'done' : l === APP.step ? 'cur' : 'todo'; el.classList.remove('done', 'cur', 'todo'); el.classList.add(el.classList.contains('band') ? (c === 'cur' ? 'cur' : 'x') : c); });
+  const sc = $('cscroll'), want = PADL + (APP.step - 0.5) * COLW - sc.clientWidth / 2;
+  if (APP.step > 0) sc.scrollTo({ left: Math.max(0, want), behavior: 'smooth' }); else sc.scrollTo({ left: 0, behavior: 'smooth' });
+}
+function drawAll() {
+  if (!APP.sim) return;
+  const vs = curVecs(), prevK = Math.max(0, APP.step - 1);
+  vs.forEach((v, q) => { const cv = $('bl' + q); if (cv) drawBloch(cv, { vec: v, yaw: -0.6, pitch: 0.35, zoom: 1 }); const b = APP.sim.an[APP.step].qubits[q]; const ql = $('ql' + q); if (ql) ql.textContent = 'q' + q + ' · |r|=' + b.r.toFixed(2); });
+  if ($('modal').classList.contains('open')) {
+    const q = APP.mq, trail = APP.trail ? Array.from({ length: APP.step + 1 }, (_, k) => vecOf(k, q)) : null;
+    drawBloch($('mcv'), { vec: vs[q], prev: APP.step > 0 ? vecOf(prevK, q) : null, trail, detail: true, ...APP.mview });
+  }
+}
+function tick() {
+  drawAll();
+  if (APP.anim && performance.now() - APP.anim.t0 < APP.anim.dur) requestAnimationFrame(tick); else if (APP.anim) { APP.anim = null; drawAll(); }
+}
+
+/* ---------------- math panel ---------------- */
+function sectionState(k) {
+  const sim = APP.sim, n = sim.n, N = 1 << n, st = sim.states[k], an = sim.an[k];
+  let h = '<h4>Global state |ψ' + sub(k) + '⟩ (' + n + ' qubit' + (n > 1 ? 's' : '') + ', basis |q₀…q' + sub(n - 1) + '⟩)</h4><div class="ket">|ψ' + sub(k) + '⟩ = ' + ketHTML(st, n) + '</div>';
+  if (N <= 16) h += '<div class="eq">' + matHTML(vecM(st, N)) + '</div>';
+  if (an.product) {
+    const parts = an.qubits.map(q => '(' + pureHTML(purePair(q.rho)) + ')');
+    h += '<p class="ok">Separable (product) state, up to a global phase: |ψ⟩ ≐ ' + parts.join(' ⊗ ') + '</p>';
+  } else h += '<p class="warn">Entangled: no product decomposition exists. Single-qubit entropies S = ' + an.qubits.map((q, i) => 'q' + i + ':' + q.entropy.toFixed(3)).join(' · ') + ' bit</p>';
+  const rows = an.probs.map((p, i) => p > 1e-9 ? '<div class="bar"><code>|' + bits(i, n) + '⟩</code><i style="width:' + Math.round(p * 160) + 'px"></i>' + (p * 100).toFixed(1) + '%</div>' : '').join('');
+  return h + '<h4>Measurement probabilities |αᵢ|²</h4>' + rows;
+}
+function sectionOps(k) {
+  const sim = APP.sim, n = sim.n, N = 1 << n, layer = sim.layers[k - 1], before = sim.an[k - 1], after = sim.an[k];
+  let h = '<h4>Operators applied in this step</h4>';
+  layer.forEach(g => {
+    h += '<div class="card"><b>' + gDesc(g) + '</b><div class="mu" style="font-size:.75rem">' + explainGate(g) + '</div>';
+    const ord = g.c.concat(g.t).map(q => 'q' + q).join(', ');
+    h += '<div class="eq"><span>U = </span>' + matHTML(localOperator(g)) + '</div><div class="mu" style="font-size:.7rem">acts on (' + ord + ') — basis ordered controls first, then targets</div></div>';
+  });
+  if (N <= 8) {
+    const single = layer.every(g => !g.c.length && g.base !== 'SWAP');
+    let expr = 'U' + sub(k) + ' = product of the gate operators, extended with identities';
+    if (single) { const per = Array.from({ length: n }, (_, q) => { const g = layer.find(x => x.t[0] === q); return g ? gLabel(g) : 'I'; }); expr = 'U' + sub(k) + ' = ' + per.join(' ⊗ '); }
+    const U = opMatrix(layer, n), psi0 = vecM(sim.states[k - 1], N), psi1 = vecM(sim.states[k], N);
+    h += '<h4>Linear-algebra step: |ψ' + sub(k) + '⟩ = U' + sub(k) + ' |ψ' + sub(k - 1) + '⟩</h4><p class="mu">' + expr + '</p>';
+    h += '<div class="eq">' + matHTML(U) + '<span>·</span>' + matHTML(psi0) + '<span>=</span>' + matHTML(psi1) + '</div>';
+    h += '<h4>Row-by-row multiplication</h4>';
+    for (let r = 0; r < N; r++) {
+      const terms = []; for (let c = 0; c < N; c++) { if (Math.hypot(U[r][c][0], U[r][c][1]) < 1e-9) continue; terms.push('(' + cnice(U[r][c]) + ')·(' + cnice(psi0[c][0]) + ')'); }
+      h += '<div class="row">⟨' + bits(r, n) + '|ψ' + sub(k) + '⟩ = ' + (terms.join(' + ') || '0') + ' = <b>' + cnice(psi1[r][0]) + '</b></div>';
+    }
+  } else h += '<p class="mu">With ' + n + ' qubits the full ' + N + '×' + N + ' operator is not expanded; the state before and after are shown above and in the history.</p>';
+  h += '<h4>Physical interpretation</h4>';
+  if (!before.entangled && after.entangled) h += '<p class="warn">⚡ Entanglement appears in this step: the qubits can no longer be described by independent states, so their Bloch vectors shrink inside the sphere (mixed reduced states).</p>';
+  else if (before.entangled && !after.entangled) h += '<p class="ok">Entanglement is removed: the global state is separable again.</p>';
+  else if (after.entangled) h += '<p class="warn">The state remains entangled.</p>';
+  else h += '<p>The state remains separable: every qubit keeps a pure state on the surface of its Bloch sphere.</p>';
+  return h;
+}
+function renderMath() {
+  const sim = APP.sim, k = APP.step, L = sim.layers.length;
+  let h = '<div class="msec"><h3>STEP ' + k + ' / ' + L + '</h3>' + (k === 0 ? '<p>Initial state — no operation applied yet.</p>' : '<p>Layer ' + k + ': ' + sim.layers[k - 1].map(gDesc).join(' · ') + '</p>') + '</div>';
+  h += '<div class="msec">' + sectionState(k) + '</div>';
+  if (k > 0) h += '<div class="msec">' + sectionOps(k) + '</div>';
+  h += '<div class="msec"><h3>REDUCED QUBIT STATES (ρᵢ = Tr_others ρ, rᵢ = (Tr ρX, Tr ρY, Tr ρZ))</h3><table><tr><th>Qubit</th><th>x</th><th>y</th><th>z</th><th>|r|</th><th>purity</th><th>S (bit)</th></tr>' +
+    sim.an[k].qubits.map((q, i) => '<tr><td>q' + i + '</td><td>' + q.x.toFixed(4) + '</td><td>' + q.y.toFixed(4) + '</td><td>' + q.z.toFixed(4) + '</td><td>' + q.r.toFixed(4) + '</td><td>' + q.purity.toFixed(4) + '</td><td>' + q.entropy.toFixed(4) + '</td></tr>').join('') + '</table></div>';
+  h += '<div class="msec"><h3>HISTORY (click a step)</h3><table><tr><th>Step</th><th>Operation(s)</th><th>Entanglement</th><th>State</th></tr>' +
+    sim.states.map((st, i) => '<tr class="hist' + (i === k ? ' sel' : '') + '" data-k="' + i + '"><td>' + i + '</td><td>' + (i ? sim.layers[i - 1].map(gDesc).join(' · ') : 'initial') + '</td><td>' + (sim.an[i].entangled ? 'yes (S<sub>max</sub>=' + sim.an[i].maxEnt.toFixed(2) + ')' : 'no') + '</td><td class="ket">' + ketHTML(st, sim.n) + '</td></tr>').join('') + '</table></div>';
+  if (sim.warnings.length) h += '<p class="warn">' + sim.warnings.join(' ') + '</p>';
+  $('math').innerHTML = h;
+  $('math').querySelectorAll('tr.hist').forEach(tr => tr.addEventListener('click', () => setStep(+tr.dataset.k)));
+}
+
+/* ---------------- modal ---------------- */
+function openModal(q) { APP.mq = q; APP.mview = { yaw: -0.6, pitch: 0.35, zoom: 1 }; $('modal').classList.add('open'); updateModal(); requestAnimationFrame(drawAll); }
+function updateModal() {
+  if (!$('modal').classList.contains('open')) return;
+  const sim = APP.sim, q = APP.mq, k = APP.step, b = sim.an[k].qubits[q], p = k > 0 ? sim.an[k - 1].qubits[q] : null;
+  const th = Math.acos(Math.max(-1, Math.min(1, b.r ? b.z / b.r : 1))), ph = Math.atan2(b.y, b.x);
+  let h = '<h3>QUBIT q' + q + ' · STEP ' + k + ' / ' + sim.layers.length + '</h3>';
+  h += '<div class="card"><div>r = (' + b.x.toFixed(4) + ', ' + b.y.toFixed(4) + ', ' + b.z.toFixed(4) + ')</div><div>|r| = ' + b.r.toFixed(4) + ' · purity = ' + b.purity.toFixed(4) + ' · S = ' + b.entropy.toFixed(4) + ' bit</div>' +
+    (b.r > 1 - 1e-9 ? '<div class="ok">Pure state (on the surface): |q⟩ ≐ ' + pureHTML(purePair(b.rho)) + '<br>θ = ' + angTxt(th) + ', φ = ' + angTxt(ph) + '</div>' : '<div class="warn">Mixed reduced state (inside the sphere): this qubit is entangled with the rest, so it has no pure state of its own.</div>') + '</div>';
+  h += '<h4>Reduced density matrix ρ</h4><div class="eq">' + matHTML(b.rho) + '</div><p class="mu" style="font-size:.72rem">ρ = ½(I + x·X + y·Y + z·Z)</p>';
+  if (p) h += '<h4>Previous → current</h4><div class="card">r' + sub(k - 1) + ' = (' + p.x.toFixed(3) + ', ' + p.y.toFixed(3) + ', ' + p.z.toFixed(3) + ')<br>r' + sub(k) + ' = (' + b.x.toFixed(3) + ', ' + b.y.toFixed(3) + ', ' + b.z.toFixed(3) + ')<br>Δ|r| = ' + (b.r - p.r).toFixed(4) + '</div>';
+  h += '<h4>Evolution of this qubit</h4><table><tr><th>Step</th><th>Gate(s) involving q' + q + '</th><th>x</th><th>y</th><th>z</th><th>|r|</th></tr>' + sim.an.map((a, i) => {
+    const gs = i ? sim.layers[i - 1].filter(g => g.c.concat(g.t).includes(q)).map(gDesc).join(' · ') || '—' : 'initial', v = a.qubits[q];
+    return '<tr class="hist' + (i === k ? ' sel' : '') + '" data-k="' + i + '"><td>' + i + '</td><td>' + gs + '</td><td>' + v.x.toFixed(3) + '</td><td>' + v.y.toFixed(3) + '</td><td>' + v.z.toFixed(3) + '</td><td>' + v.r.toFixed(3) + '</td></tr>';
+  }).join('') + '</table>';
+  $('mright').innerHTML = h;
+  $('mright').querySelectorAll('tr.hist').forEach(tr => tr.addEventListener('click', () => setStep(+tr.dataset.k)));
+}
+
+/* ---------------- playback ---------------- */
+function setStep(k, animate = true) {
+  const L = APP.sim.layers.length; k = Math.max(0, Math.min(L, k | 0));
+  const from = curVecs(); APP.step = k;
+  APP.anim = animate ? { from, t0: performance.now(), dur: Math.max(120, 850 / APP.speed) } : null;
+  $('tl').value = k; $('stepinfo').textContent = k + ' / ' + L;
+  const modalTimeline = $('m-tl'), modalInfo = $('m-stepinfo');
+  if (modalTimeline) { modalTimeline.max = L; modalTimeline.value = k; }
+  if (modalInfo) modalInfo.textContent = k + ' / ' + L;
+  highlight(); renderMath(); updateModal(); tick();
+}
+function pause() {
+  APP.playing = false; clearTimeout(APP.timer);
+  $('b-play').textContent = '▶ Play'; $('b-play').classList.remove('on');
+  const modalPlay = $('m-play');
+  if (modalPlay) { modalPlay.textContent = '▶ Play'; modalPlay.classList.remove('on'); }
+}
+function play() {
+  const L = APP.sim.layers.length; if (!L) return;
+  if (APP.step >= L) setStep(0, false);
+  APP.playing = true; $('b-play').textContent = '⏸ Pause'; $('b-play').classList.add('on');
+  const modalPlay = $('m-play');
+  if (modalPlay) { modalPlay.textContent = '⏸ Pause'; modalPlay.classList.add('on'); }
+  const next = () => {
+    if (!APP.playing) return;
+    if (APP.step < L) {
+      setStep(APP.step + 1);
+      APP.timer = setTimeout(next, 1050 / APP.speed);
+    } else pause();
+  };
+  next();
+}
+
+/* ---------------- loading ---------------- */
+const PRESETS = {
+  'Bell state': { title: 'Bell state', n: 2, gates: [{ g: 'H', t: [0] }, { g: 'CX', c: [0], t: [1] }] },
+  'GHZ (3 qubits)': { title: 'GHZ', n: 3, gates: [{ g: 'H', t: [0] }, { g: 'CX', c: [0], t: [1] }, { g: 'CX', c: [1], t: [2] }] },
+  'Interference H·Z·H': { title: 'Interference', n: 1, gates: [{ g: 'H', t: [0] }, { g: 'Z', t: [0] }, { g: 'H', t: [0] }] },
+  'Mixed 3-qubit example': { title: 'Mixed 3-qubit', n: 3, gates: [{ g: 'H', t: [0] }, { g: 'X', t: [1] }, { g: 'H', t: [2] }, { g: 'RZ', t: [0], p: [Math.PI / 2] }, { g: 'H', t: [1] }, { g: 'Z', t: [2] }, { g: 'CX', c: [0], t: [2] }, { g: 'X', t: [1] }, { g: 'X', t: [0] }, { g: 'RY', t: [1], p: [Math.PI / 3] }, { g: 'H', t: [2] }] },
+  'Bell with phase (RY)': { title: 'RY + CNOT', n: 2, gates: [{ g: 'RY', t: [0], p: [Math.PI / 3] }, { g: 'CX', c: [0], t: [1] }] }
+};
+function load(input, opts = {}) {
+  if (opts && (opts.source || opts.returnTo || opts.cellId)) RESEARCH_SESSION = { source: opts.source || RESEARCH_SESSION.source, returnTo: opts.returnTo || RESEARCH_SESSION.returnTo, cellId: opts.cellId || RESEARCH_SESSION.cellId };
+  $('btn-return-save').style.display = RESEARCH_SESSION.returnTo ? '' : 'none';
+  const sim = buildSim(typeof input === 'string' ? JSON.parse(input) : input);
+  pause(); APP.sim = sim; APP.step = 0; APP.anim = null;
+  $('meta').textContent = (sim.title ? sim.title + ' · ' : '') + sim.n + ' qubit' + (sim.n > 1 ? 's' : '') + ' · ' + sim.layers.length + ' step' + (sim.layers.length === 1 ? '' : 's') + (opts.source ? ' · from ' + opts.source : '');
+  $('tl').max = sim.layers.length; $('tl').value = 0; $('stepinfo').textContent = '0 / ' + sim.layers.length;
+  $('m-tl').max = sim.layers.length; $('m-tl').value = 0; $('m-stepinfo').textContent = '0 / ' + sim.layers.length;
+  renderCircuit(); highlight(); renderMath(); updateModal(); requestAnimationFrame(drawAll);
+  return { n: sim.n, steps: sim.layers.length };
+}
+
+$('b-restart').onclick = () => { pause(); setStep(0); };
+$('b-prev').onclick = () => { pause(); setStep(APP.step - 1); };
+$('b-next').onclick = () => { pause(); setStep(APP.step + 1); };
+$('b-play').onclick = () => APP.playing ? pause() : play();
+$('tl').oninput = e => { pause(); setStep(+e.target.value); };
+$('speed').onchange = e => { APP.speed = +e.target.value; };
+$('m-prev').onclick = () => { pause(); setStep(APP.step - 1); };
+$('m-play').onclick = () => APP.playing ? pause() : play();
+$('m-next').onclick = () => { pause(); setStep(APP.step + 1); };
+$('m-tl').oninput = e => { pause(); setStep(+e.target.value); };
+$('m-close').onclick = () => $('modal').classList.remove('open');
+$('m-reset').onclick = () => { APP.mview = { yaw: -0.6, pitch: 0.35, zoom: 1 }; drawAll(); };
+$('m-trail').onclick = e => { APP.trail = !APP.trail; e.target.classList.toggle('on', APP.trail); drawAll(); };
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.remove('open'); });
+$('btn-return-save').onclick = () => {
+  pause();
+  const payload = { type: 'QUOLAB_RESEARCH_RETURN_SAVE', source: RESEARCH_SESSION.source, returnTo: RESEARCH_SESSION.returnTo,
+    cellId: RESEARCH_SESSION.cellId, snapshot: { version: 1, savedAt: new Date().toISOString(), circuit: APP.sim ? { n: APP.sim.n, init: APP.sim.init || Array(APP.sim.n).fill('0'), gates: APP.sim.layers.flat().map(g => ({ g: g.name, c: g.c.slice(), t: g.t.slice(), p: g.params.slice(), ...(g.matrix?{matrix:g.matrix}:{}) })) } : null,
+      step: APP.step, steps: APP.sim ? APP.sim.layers.length : 0, speed: APP.speed, state: APP.sim ? 'paused' : 'empty' } };
+  try { window.parent.postMessage(payload, location.origin); } catch (_) {}
+};
+
+$('btn-import-code').onclick = () => { $('code-dialog').classList.add('open'); $('code-status').textContent='Paste code, then detect or interpret it.'; };
+$('code-close').onclick = () => $('code-dialog').classList.remove('open');
+$('code-source').addEventListener('input', () => { const v=$('code-source').value.trim(); if(!v){$('code-framework').textContent='Framework: waiting for code';return;} try{const r=parseFrameworkCode(v);$('code-framework').textContent='Detected: '+r.framework+' · '+r.n+' qubits · '+r.gates.length+' gates';}catch(e){$('code-framework').textContent='Detecting framework / incomplete code…';} });
+$('code-detect').onclick = () => { try { const r=parseFrameworkCode($('code-source').value); $('code-framework').textContent='Detected: '+r.framework+' · '+r.n+' qubits · '+r.gates.length+' gates'; $('code-status').textContent='Ready to interpret locally on Founder CPU. No cloud routing.\\n'+r.warnings.join('\\n'); } catch(e) { $('code-framework').textContent='Framework: not detected'; $('code-status').textContent=e.message; } };
+$('code-run').onclick = () => { try { const r=parseFrameworkCode($('code-source').value); load({n:r.n,gates:r.gates,title:r.title},{source:r.framework+' · '+RESEARCH_EXECUTION_PROFILE.name}); if(r.warnings.length)APP.sim.warnings.push(...r.warnings); renderMath(); $('code-framework').textContent='Imported: '+r.framework+' · Founder CPU'; $('code-status').textContent='Circuit interpreted and loaded locally on '+RESEARCH_EXECUTION_PROFILE.name+'. '+r.gates.length+' gates · '+r.n+' qubits.\\n'+r.warnings.join('\\n'); $('code-dialog').classList.remove('open'); } catch(e) { $('code-status').textContent='Import error: '+e.message; } };
+$('btn-load').onclick = () => { $('dtxt').value = JSON.stringify(PRESETS['Bell state'], null, 1); $('derr').textContent = ''; $('dlg').classList.add('open'); };
+$('d-cancel').onclick = () => $('dlg').classList.remove('open');
+$('d-fill').onclick = () => { $('dtxt').value = JSON.stringify(PRESETS[$('preset').value], null, 1); };
+$('d-ok').onclick = () => { try { load($('dtxt').value, { source: 'editor' }); $('dlg').classList.remove('open'); } catch (e) { $('derr').textContent = 'Error: ' + e.message; } };
+$('preset').innerHTML = Object.keys(PRESETS).map(k => '<option>' + k + '</option>').join('');
+document.addEventListener('keydown', e => {
+  if (!APP.sim || /TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') { pause(); setStep(APP.step + 1); } else if (e.key === 'ArrowLeft') { pause(); setStep(APP.step - 1); }
+  else if (e.key === ' ') { e.preventDefault(); APP.playing ? pause() : play(); } else if (e.key === 'Home') { pause(); setStep(0); } else if (e.key === 'Escape') $('modal').classList.remove('open');
+});
+(function pointers() {
+  const cv = $('mcv'), pts = new Map(); let pinch = 0;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointerup', e => { pts.delete(e.pointerId); pinch = 0; cv.style.cursor = 'grab'; });
+  cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const old = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { APP.mview.yaw += (e.clientX - old[0]) * 0.01; APP.mview.pitch = Math.max(-1.45, Math.min(1.45, APP.mview.pitch + (e.clientY - old[1]) * 0.01)); }
+    else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) APP.mview.zoom = Math.max(.5, Math.min(3.5, APP.mview.zoom * d / pinch)); pinch = d; }
+    drawAll();
+  });
+  cv.addEventListener('wheel', e => { e.preventDefault(); APP.mview.zoom = Math.max(.5, Math.min(3.5, APP.mview.zoom * Math.exp(-e.deltaY * 0.001))); drawAll(); }, { passive: false });
+})();
+window.addEventListener('resize', () => drawAll());
+
+/* Integration surface: postMessage (same origin), URL hash, and a direct API */
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'QUOLAB_RESEARCH_CIRCUIT') return;
+  try {
+    const opts={source:e.data.source||'host',returnTo:e.data.returnTo||null,cellId:e.data.cellId||null};
+    // Keep the return path visible even if one importer rejects the incoming source; the structured fallback can still be loaded.
+    RESEARCH_SESSION = { source:opts.source, returnTo:opts.returnTo, cellId:opts.cellId };
+    $('btn-return-save').style.display = RESEARCH_SESSION.returnTo ? '' : 'none';
+    let imported = null, sourceError = null;
+    if(typeof e.data.sourceCode==='string'&&e.data.sourceCode.trim()){
+      try { imported = parseFrameworkCode(e.data.sourceCode); }
+      catch(err) { sourceError = String(err && err.message || err); }
+    }
+    const hasStructured=!!(e.data.circuit && Array.isArray(e.data.circuit.gates) && e.data.circuit.gates.length);
+    // Prefer the normalized structured circuit supplied by a QuOLab tool. It preserves
+    // exact gate identities, qubit operands and parameters (including RY/RX/RZ) and is
+    // independent of the Researcher's framework-specific source parser.
+    if(hasStructured){
+      // The host's normalized circuit is authoritative: it carries exact gate
+      // parameters and topology. Source parsing is only a fallback because a
+      // successful parse can still silently drop metadata such as RY angles.
+      load(e.data.circuit,opts);
+      if(imported && Array.isArray(imported.warnings) && imported.warnings.length)APP.sim.warnings.push(...imported.warnings);
+      if(sourceError)APP.sim.warnings.push('Source parser could not expand every operation; the structured circuit was preserved: '+sourceError);
+      if(Array.isArray(e.data.importWarnings))APP.sim.warnings.push(...e.data.importWarnings.map(String));
+    }else if(imported){
+      load({n:imported.n,init:Array(imported.n).fill('0'),gates:imported.gates,title:imported.title},opts);
+      if(imported.warnings.length)APP.sim.warnings.push(...imported.warnings);
+    }else if(sourceError) throw new Error(sourceError);
+    else throw new Error('The host did not provide a readable source or structured circuit.');
+    if(e.source)e.source.postMessage({type:'QUOLAB_RESEARCH_LOADED',ok:true,sourceFallback:!!sourceError},e.origin);
+  }catch(err){/*RS-LOAD-ERROR*/$('meta').textContent='⚠ Could not load the circuit sent by '+(e.data.source||'the host')+': '+String(err.message).slice(0,200);if(e.source)e.source.postMessage({type:'QUOLAB_RESEARCH_LOADED',ok:false,error:String(err.message)},e.origin);}
+});
+window.QuOLabCircuitResearcher = { version: '1.7.0', executionProfile: RESEARCH_EXECUTION_PROFILE, parseFrameworkCode, load, setStep, play, pause, getState: () => ({ step: APP.step, steps: APP.sim ? APP.sim.layers.length : 0 }), buildSim, presets: PRESETS };
+function resetStandaloneResearch() {
+  pause();
+  RESEARCH_SESSION = { source:'standalone', returnTo:null, cellId:null };
+  $('btn-return-save').style.display = 'none';
+  load({ title:'New research session', n:2, init:['0','0'], gates:[] }, { source:'standalone' });
+}
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'QUOLAB_RESEARCH_RESET_STANDALONE') return;
+  resetStandaloneResearch();
+});
+(function boot() {
+  let loaded = false;
+  const m = /[#&]circuit=([^&]+)/.exec(location.hash);
+  if (m) { try { load(JSON.parse(decodeURIComponent(m[1])), { source: 'link' }); loaded = true; } catch (_) {} }
+  if (!loaded) resetStandaloneResearch();
+  try {
+    const host = window.parent !== window ? window.parent : window.opener;
+    if (host) {
+      const build = new URLSearchParams(location.search).get('v') || '';
+      host.postMessage({ type: 'NEXUS_MODULE_BUILD', build, module: 'circuit-researcher' }, location.origin);
+      host.postMessage({ type: 'QUOLAB_RESEARCH_READY' }, location.origin);
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

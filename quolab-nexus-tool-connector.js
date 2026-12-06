@@ -8,7 +8,7 @@
     'quolab-nexus-projects.html': 'projects',
     'quolab-nexus-architect.html': 'architect',
     'quolab-nexus-quantum-notebook.html': 'architect-pro',
-    'quolab-nexus-library.html': 'library',
+    'quolab-nexus-connectors.html': 'nexus-connectors',
     'quolab-nexus-help.html': 'help',
     'quolab-nexus-quantum-puzzle.html': 'quantum-puzzle',
     'quolab-nexus-app-studio.html': 'quantum-app-studio'
@@ -127,20 +127,92 @@
     send('click', { tag: el.tagName.toLowerCase(), id: el.id || '', text: String(el.innerText || el.value || el.getAttribute('aria-label') || '').slice(0, 120) });
   }, true);
 
+  function engineRequestInfo(rawUrl, init, input) {
+    try {
+      const url = new URL(typeof rawUrl === 'string' ? rawUrl : (rawUrl && rawUrl.url) || '', global.location.href);
+      if (!/\/(?:run|health)(?:\/|$)/i.test(url.pathname)) return null;
+      const engineUrl = global.QuOLabNexusCore && global.QuOLabNexusCore.getEngineUrl ? global.QuOLabNexusCore.getEngineUrl() : '';
+      const saved = engineUrl ? [engineUrl] : [];
+      const known = saved.some(value => { try { return new URL(value).origin === url.origin; } catch (_) { return false; } });
+      const virtualNexusEndpoint = url.hostname === 'nexus-connectors.invalid';
+      if (!known && !/\.hf\.space$/i.test(url.hostname) && !virtualNexusEndpoint) return null;
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      const headers = new Headers((init && init.headers) || (input && input.headers) || {});
+      const requestedSlot = (init && init.nexusSlot) || headers.get('X-Nexus-Slot') || 'cpu';
+      const requestedConnector = (init && init.nexusConnector) || headers.get('X-Nexus-Connector') || '';
+      const requestedModule = (init && init.nexusModule) || global.__QUOLAB_NEXUS_MODULE || '';
+      headers.delete('X-Nexus-Slot');
+      headers.delete('X-Nexus-Connector');
+      headers.delete('X-Nexus-Module');
+      const cleanHeaders = {};
+      headers.forEach((value, key) => { if (!/^(authorization|proxy-authorization|cookie|x-api-key)$/i.test(key)) cleanHeaders[key] = value; });
+      return { slot: requestedSlot, connector:requestedConnector, module:requestedModule, path: url.pathname + url.search, method, headers: cleanHeaders, body: init && init.body, timeout: init && init.timeout };
+    } catch (_) { return null; }
+  }
+  async function installNexusAPI() {
+    const filename = String(global.location.pathname || '').split('/').filter(Boolean).pop() || '';
+    const modules = {
+      'architect': { slots:['cpu','qpu','storage'], tool:'architect' },
+      'architect-pro': { slots:['cpu','qpu','storage'], tool:'architect-pro' },
+      'notebook': { slots:['cpu','qpu','storage'], tool:'architect-pro' },
+      'quantum-notebook': { slots:['cpu','qpu','storage'], tool:'architect-pro' },
+      'quantum-puzzle': { slots:['cpu','qpu'], tool:'quantum-puzzle' },
+      'app-studio': { slots:['cpu','qpu','storage'], tool:'quantum-app-studio' },
+      'quantum-app-studio': { slots:['cpu','qpu','storage'], tool:'quantum-app-studio' }
+    };
+    const fileToTool = {
+      'quolab-nexus-architect.html':'architect',
+      'quolab-nexus-quantum-notebook.html':'architect-pro',
+      'quolab-nexus-quantum-puzzle.html':'quantum-puzzle',
+      'quolab-nexus-app-studio.html':'quantum-app-studio'
+    };
+    const explicitTool = String(global.__QUOLAB_NEXUS_TOOL || '').trim();
+    const tool = modules[explicitTool] ? modules[explicitTool].tool : (fileToTool[filename] || (modules[filename] && modules[filename].tool));
+    const config = tool ? modules[tool] : null;
+    if (!config) return null;
+    let api = null;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      api = global.QuOLabNexusCore && global.QuOLabNexusCore.api;
+      if (api && typeof api.register === 'function' && typeof api.getRoutes === 'function' && typeof api.request === 'function') break;
+      api = null;
+      await new Promise(resolve => global.setTimeout(resolve, 100));
+    }
+    if (!api) throw new Error('QuOLab Nexus core API did not initialize in this module. Check the core script load and refresh the module.');
+    global.__QUOLAB_NEXUS_MODULE = config.tool;
+    global.QuOLabNexusAPI = api;
+    config.slots.forEach(slot => api.register(slot, config.tool + ' · ' + slot.toUpperCase(), slot === 'cpu' ? 'engine' : '', config.tool));
+    try { await api.getRoutes(config.tool); }
+    catch (error) { send('broker_route_check_failed', { module:config.tool, message:String(error && error.message || error) }); }
+    return api;
+  }
+  global.QuOLabNexusReady = global.QuOLabNexusReady || installNexusAPI();
+
   if (typeof global.fetch === 'function') {
     const originalFetch = global.fetch.bind(global);
     global.fetch = function (input, init) {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
       const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
       const body = init && init.body;
-      if (!contextEnabled()) return originalFetch(input, init);
-      send('request', { method, url: safeUrl(url), body: '[OMITTED]', bodyLength: typeof body === 'string' ? body.length : body ? -1 : 0 });
+      const telemetryEnabled = contextEnabled();
+      if (telemetryEnabled) send('request', { method, url: safeUrl(url), body: '[OMITTED]', bodyLength: typeof body === 'string' ? body.length : body ? -1 : 0 });
+      // Routing is transport control, not telemetry: disabling AI context must not bypass Nexus.
+      const routed = engineRequestInfo(url, init, input);
+      if (routed && global.QuOLabNexusReady) {
+        return global.QuOLabNexusReady.then(api => {
+          if (!api) throw new Error('Nexus API broker is unavailable for this module');
+          return api.request(routed.slot, routed);
+        }).then(result => {
+          const response = new Response(result.text || '', { status: result.status || 200, headers: result.headers || {} });
+          send('response', { method, url: safeUrl(url), status: response.status, ok: response.ok, body: responseBodyAllowed(url) ? sanitize(result.text || '', '', 0) : '[NOT_ALLOWLISTED]' });
+          return response;
+        }).catch(error => { send('network_error', { method, url: safeUrl(url), message: error.message || 'Nexus route failed' }); throw error; });
+      }
       return originalFetch(input, init).then(response => {
-        if(!response.ok)send('http_error',{method,url:safeUrl(url),status:response.status,statusText:String(response.statusText||'').slice(0,120)});
+        if (telemetryEnabled && !response.ok) send('http_error',{method,url:safeUrl(url),status:response.status,statusText:String(response.statusText||'').slice(0,120)});
         try {
           const copy = response.clone();
           copy.text().then(text => {
-            if (contextEnabled()) {
+            if (telemetryEnabled && contextEnabled()) {
               if (responseBodyAllowed(url)) {
                 let payload = text;
                 try { payload = JSON.parse(text); } catch (_) {}
@@ -151,7 +223,7 @@
         } catch (_) {}
         return response;
       }, error => {
-        send('network_error', { method, url: safeUrl(url), message: error && error.message || 'Request failed' });
+        if (!/^https?:\/\/(127\.0\.0\.1|localhost):8765(\/|$)/i.test(String(url))) send('network_error', { method, url: safeUrl(url), message: error && error.message || 'Request failed' });
         throw error;
       });
     };

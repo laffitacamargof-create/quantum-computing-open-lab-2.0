@@ -1,0 +1,47 @@
+name: QuOLab runtime checks
+
+on:
+  push:
+    paths:
+      - "app.py"
+      - "quolab_execution_sandbox.py"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/runtime-tests.yml"
+  pull_request:
+    paths:
+      - "app.py"
+      - "quolab_execution_sandbox.py"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/runtime-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install minimal runtime dependencies
+        run: python -m pip install fastapi uvicorn
+      - name: Compile Python modules
+        run: python -m py_compile app.py quolab_execution_sandbox.py scripts/smoke_test_runtime.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate browser-side interoperability
+        run: |
+          for file in quolab-nexus-*.js; do node --check "$file"; done
+          node tests/quantum-gate-import.test.js
+          node tests/nexus-projects-loading.test.cjs
+          node tests/nexus-noise-project-persistence.test.cjs
+          node tests/nexus-notebook-edit-routing.test.cjs
+          node tests/nexus-researcher-handoff.test.cjs
+          node tests/nexus-researcher-gate-interop.test.cjs
+          node tests/nexus-ai-auth-policy.test.cjs
+          node tests/quolab-nexus-connectors.test.cjs

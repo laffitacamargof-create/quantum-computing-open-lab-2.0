@@ -15,17 +15,31 @@ Motor de ejecución cuántica para [QuOLab Nexus — Quantum Computing Open Lab]
 
 Creado por **Franci Laffita Camargo** — Estudiante de Física Nuclear, Cuba.
 
+## Despliegue
+
+Usar **Docker SDK + CPU Basic** (o hardware CPU compatible). No seleccionar ZeroGPU: Hugging Face reserva ZeroGPU para Spaces Gradio y rechaza la configuración Docker. La imagen necesita Bubblewrap y soporte de user namespaces; si el host no permite crear namespaces, `/health` informa `degraded` y la ejecución permanece bloqueada.
+
 ## Librerías incluidas
 
 | Librería | Versión | Uso |
 |---|---|---|
-| Qiskit | 1.0.2 | Circuitos cuánticos |
-| Qiskit-Aer | 0.13.3 | Simulador con shots reales |
-| Cirq | 1.3.0 | Circuitos Google-style |
-| PennyLane | 0.36.0 | Quantum ML |
-| QuTiP | 4.7.5 | Sistemas cuánticos abiertos |
-| NumPy/SciPy | latest | Matemáticas |
-| Matplotlib | latest | Gráficas |
+| Qiskit | 1.2.4 | Circuitos cuánticos |
+| Qiskit-Aer | 0.15.0 | Simulador con shots reales |
+| Cirq Core | 1.4.1 | Circuitos Google-style |
+| PennyLane | 0.40.0 | Quantum ML |
+| QuTiP | 5.0.4 | Sistemas cuánticos abiertos |
+| NumPy | 1.26.4 | Matemáticas numéricas |
+| SciPy | 1.14.1 | Métodos científicos |
+| SymPy | 1.13.3 | Álgebra simbólica |
+| Matplotlib | 3.9.2 | Gráficas |
+
+## Seguridad y configuración
+
+El Dockerfile del runtime de este proyecto incluye `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como valores públicos de configuración para QCOL2. Ambos pueden sobrescribirse desde la configuración del host. La publishable key no es una service-role key; nunca se debe introducir una service-role/secret key en la imagen ni en el cliente.
+
+Los endpoints `/run` y `/run/predict` exigen `Authorization: Bearer <access_token>` de un usuario Supabase autenticado y activo. El runtime valida el token contra Supabase Auth y comprueba `nexus_user_profiles.account_status = active` antes de ejecutar. Las sesiones anónimas se rechazan. El límite local es 30 ejecuciones por usuario/minuto; el gateway MCP mantiene además sus propios límites.
+
+Los endpoints `/health` y `/health/predict` solo informan del estado del sandbox y de la configuración de identidad; devuelven estado no saludable si falta cualquiera de los dos.
 
 ## API para el ecosistema QuOLab Nexus
 

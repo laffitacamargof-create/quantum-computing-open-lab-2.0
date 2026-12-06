@@ -54,15 +54,15 @@
       how_to: 'Treat this as the nested frame quantum-puzzle -> #studioIframe. Check the live frame before each action. Test/preview before saving when appropriate. A preview is not a saved project; a saved project is not necessarily published. Return to Puzzle to launch or publish via its own flow. Server URLs and code are ordinary project inputs, but never expose API secrets.',
       limits: 'Nested frame must be open and same-origin for direct UI control. Remote Python execution requires a configured backend. Save, launch, publication and delete are distinct states.'
     },
-    library: {
-      name: 'Library',
-      purpose: 'Curated resource library for PDFs, videos and notebooks.',
-      workflow: 'Search by title/description; filter All/Videos/PDFs/Notebooks; open the exact resource; add a resource with title, description, URL and type when authorized; delete only with explicit confirmation.',
-      capabilities: ['search','filter','open-pdf','open-video','open-notebook','add-resource','delete-resource'],
-      controls: 'Search #search; filters call setF(all|video|pdf|nb); #a-title, #a-desc, #a-url, #a-type and #a-icon belong to the Add Resource dialog; Add Resource opens via openAdd(). Cards expose View/Open and admin Delete.',
-      functions: 'getItems, saveItems, setF, render, openItem, openAdd, closeAdd, addItem, delItem.',
-      how_to: 'Inspect the current resource list and type before opening. Validate URL and type. Add only when requested and authorized. Deletion is destructive. Library data is stored in its module localStorage, not the Projects catalogue.',
-      limits: 'No direct AI action endpoint exists; use visible controls. Admin controls are hidden for non-admin users.'
+    'nexus-connectors': {
+      name: 'Nexus Connectors',
+      purpose: 'User-owned connector repository for AI APIs, remote CPU/QPU hardware, cloud storage and optional local capabilities.',
+      workflow: 'Inspect connector cards and the Tool Assignments panel. Create external connectors with at least one valid tool assignment; edit credentials with blank secret fields to preserve existing keys; assign hardware/storage slots independently; pair the local bridge before installing local connectors; review community submissions with the bridge AST validator.',
+      capabilities: ['create-ai-connector','create-external-api-connector','create-local-connector','encrypted-secret-vault','usage-policy-once-always-off','per-tool-provider-assignments','per-tool-slot-limits','puzzle-multi-hardware-failover','per-app-connector-consent','local-bridge-pairing','community-ast-validation','share-local-connector','founder-approval-queue','install-approved-community-connector'],
+      controls: 'Use visible controls #bAddAI, #bAddExt, #bAddLoc, #g-ai, #g-ext, #g-loc, #g-com, #assignments, #ext-tools, #bBridge and #bPending. Creation dialog tabs are #p-ai, #p-ext and #p-loc. Local code preview is shown in #detect and #vmsg; authoritative community validation requires a paired bridge.',
+      functions: '',
+      how_to: 'Never read, echo or log secrets. API keys are encrypted by the Vault before storage. Published Quantum Apps run in opaque-origin sandboxes and must receive per-app consent before using an assigned Puzzle CPU/QPU connector. Private local connector code is fully trusted and can run with the bridge process privileges; community connectors run in a Linux bubblewrap filesystem/network sandbox and fail closed when bubblewrap is unavailable; private connectors remain fully trusted code. Only founder/admin authorization can publish community connectors.',
+      limits: 'AI providers are exclusive to QNexusAi. Explicit connector assignments are authoritative: a disabled or deleted assigned connector does not silently fall back to another connector or Founder. Only Quantum Puzzle supports multiple CPU/QPU connectors; Open Lab and App Studio allow one each, Notebook allows one CPU and no QPU, and App Studio allows one storage connector. Storage may be shared across Open Lab and Notebook.'
     },
     help: {
       name: 'Help',
@@ -81,7 +81,7 @@
     'architect-pro': Object.freeze(['renderCells']),
     'quantum-puzzle': Object.freeze(['getPublishedApps']),
     'quantum-app-studio': Object.freeze(['renderRepository']),
-    library: Object.freeze(['getItems']),
+    'nexus-connectors': Object.freeze([]),
     help: Object.freeze(['getHelpContent'])
   });
   const FUNCTION_PURPOSES = Object.freeze({
@@ -90,7 +90,7 @@
     newNotebook:'Create a new notebook.',addCellAt:'Insert a Markdown or visual-circuit cell at the requested position; executable source belongs hidden inside visual-circuit cells.',deleteCell:'Delete the selected notebook cell.',moveCellUp:'Move a notebook cell one position earlier.',moveCellDown:'Move a notebook cell one position later.',changeCellType:'Convert a cell to another supported cell type.',clearCellContent:'Clear the selected cell content.',restoreCell:'Restore the selected cell from its saved or prior state.',runCell:'Execute one notebook code or circuit cell.',runCurCell:'Execute the currently selected notebook cell.',runAll:'Execute all eligible notebook cells in document order.',noiseRun:'Run a notebook noise simulation.',noiseCell:'Configure or run noise for a specific cell.',openCircuitEditor:'Open the selected Notebook circuit in Quantum Open Lab for user editing, then synchronize it back on Save and Return.',saveCurrentNb:'Save the current notebook.',importNb:'Open the notebook import flow.',handleImport:'Process an imported notebook file.',downloadNb:'Export the current notebook as an ipynb file.',loadNb:'Load a notebook into the editor.',deleteNb:'Delete a saved notebook.',refreshNbs:'Refresh the saved notebook list.',showPublish:'Open notebook publication settings.',publishNb:'Publish the notebook using the module publication flow.',activateExpositionMode:'Enable read-only exposition mode.',restoreAllCells:'Restore all notebook cells.',buildCellEl:'Build the rendered interface for one notebook cell.',renderCells:'Render the ordered notebook cell list.',editMd:'Enter Markdown cell editing mode.',renderMdPreview:'Render a Markdown cell preview.',syncCellCode:'Synchronize the visual circuit representation and its code.',
     refreshApps:'Refresh the published quantum-app catalogue.',getPublishedApps:'Read the currently published quantum apps.',renderPublishedApps:'Render the published-app catalogue.',renderTagFilters:'Render available app tag filters.',setTagFilter:'Filter published apps by tag.',executeQuantumApp:'Launch a published quantum app.',openQuantumAppStudio:'Open the nested Quantum App Studio editor.',closeStudioModal:'Close the nested App Studio editor.',openPendingManager:'Open the pending-app review queue.',publishPendingApp:'Publish a pending app after authorization.',rejectPendingApp:'Reject a pending app after authorization.',deletePublishedApp:'Delete a published app after authorization.',copyAppLink:'Copy the selected app share link.',closeExecModal:'Close the app execution preview.',
     loadProjects:'Load the App Studio project repository.',renderRepository:'Render the App Studio project list.',editProject:'Open a project in the App Studio editor.',setServerUrl:'Set the selected project backend URL.',updateServerStatusText:'Refresh the backend connection status display.',testBackendConnection:'Test the configured remote backend connection.',executePythonRemote:'Execute Python through the configured remote backend.',buildAppBlob:'Build a previewable application document.',launchProject:'Launch or transfer the selected project to Quantum Puzzle.',runPreview:'Run the current application preview.',showScreen:'Switch the App Studio view.',saveCurrentEdit:'Save the current project edits.',deleteProject:'Delete a project after authorization and confirmation.',startNewProject:'Start creating a new App Studio project.',bindEvents:'Register App Studio interface event handlers.',
-    getHelpContent:'Read the visible Help content from the current module.',getItems:'Read the current Library resource collection.',saveItems:'Persist the Library resource collection.',openItem:'Open the selected Library resource.',openAdd:'Open the Add Resource dialog.',closeAdd:'Close the Add Resource dialog.',addItem:'Add a resource through the Library form.',delItem:'Delete a resource after administrator confirmation.'
+    getHelpContent:'Read the visible Help content from the current module.'
   });
   function inferFunctionPurpose(name){
     const words=String(name||'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').trim().toLowerCase();
@@ -237,6 +237,24 @@
     return item;
   }
 
+  function connectorRouting() {
+    const rules = [
+      '1. Identify the tool you need.',
+      '2. Look up that tool and slot in connector_routing.routes.',
+      '3. source "nexus": use the listed connector; never Founder.',
+      '4. source "founder": no connector is assigned, so the general Nexus configuration is the fallback.',
+      '5. source "unavailable": report the concrete reason; do not silently switch to Founder or another connector.',
+      '6. Opening or selecting a tool is not execution: verify real output before claiming completion.',
+      '7. Report concrete errors (timeout, network, HTTP 401/403/429/500) and never repeat the same diagnostic in a loop.'
+    ];
+    try {
+      const nx = global.QuOLabNexusConnectors;
+      if (!nx || typeof nx.describeRoutes !== 'function') return { available: false, rules };
+      const described = nx.describeRoutes();
+      return { available: true, rules, routes: described.routes, ai_active: described.ai_active };
+    } catch (error) { return { available: false, rules, error: cleanText(error && error.message || error, 200) }; }
+  }
+
   function snapshot(base, options = {}) {
     const active = activeScreen();
     const managedScreens = Object.keys(TOOL_CATALOG);
@@ -261,7 +279,8 @@
       tool_catalog: Object.keys(TOOL_CATALOG).map(id => ({ id, ...TOOL_CATALOG[id] })),
       recent_events: groupEventDelta(recentEvents.filter(event => event.sequence > lastDeliveredEventSequence)),
       event_delta: {from_sequence:lastDeliveredEventSequence+1,to_sequence:eventSequence,dropped:recentEvents.length>0&&lastDeliveredEventSequence+1<recentEvents[0].sequence},
-      user_context: base || {}
+      user_context: base || {},
+      connector_routing: connectorRouting()
     };
     return result;
   }
@@ -291,6 +310,10 @@
       status: /ERROR|FAIL|REJECT/i.test(type) || /error/i.test(nestedKind) || (details.details && (details.details.ok===false || (Number(details.details.status)>=400))) ? 'error' : /RESULT|OUTPUT|SUCCESS|READY/i.test(type) || /response|output|result/i.test(nestedKind) ? 'result' : 'event',
       timestamp: Number(event.data.timestamp)||Date.now()
     };
+    if (record.status === 'error' && /(?:127\.0\.0\.1|localhost):8765|bridge-offline|local bridge does not answer/i.test(record.details + ' ' + record.kind)) {
+      record.status = 'event';
+      record.details = 'Optional local bridge is offline (informational; external API connectors do not depend on it).';
+    }
     storeEvent(record);
     global.dispatchEvent(new CustomEvent('quolab:nexus-activity',{detail:record}));
     if (record.status === 'error') {

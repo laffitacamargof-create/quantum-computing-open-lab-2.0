@@ -276,7 +276,7 @@
     if (_health && Date.now() - _healthAt < 300000) return _health;
     const t0 = Date.now(); let n = 0; maxMs = maxMs || 110000;
     for (;;) {
-      try { const r = await tfetch(baseUrl() + '/qcol/health', {}, 9000); const j = await r.json(); if (j && j.ok) { _health = j; _healthAt = Date.now(); return j; } } catch (e) {}
+      try { const r = await tfetch(baseUrl() + '/qcol/health', {}, 9000); if (r.status === 404) throw Object.assign(new Error('Noise API route /qcol/health was not found (HTTP 404). Check the deployed Hugging Face Space revision.'), { status: 404 }); if (!r.ok) { if (r.status >= 400 && r.status < 500) throw Object.assign(new Error('Noise API health returned HTTP ' + r.status), { status: r.status }); } const j = await r.json(); if (j && j.ok) { _health = j; _healthAt = Date.now(); return j; } } catch (e) { if (e && e.status === 404) throw e; }
       n++; if (Date.now() - t0 > maxMs) throw new Error(t('srvDown'));
       if (onStatus) onStatus(Math.round((Date.now() - t0) / 1000));
       await new Promise(r => setTimeout(r, Math.min(5000, 1500 + n * 500)));
@@ -285,8 +285,19 @@
   async function api(path, opts) {
     let r;
     try { r = await tfetch(baseUrl() + path, opts, 150000); }
-    catch (e) { _health = null; await wake(null, 60000); r = await tfetch(baseUrl() + path, opts, 150000); }
+    catch (e) {
+      _health = null;
+      try {
+        await wake(null, 15000);
+        r = await tfetch(baseUrl() + path, opts, 150000);
+      } catch (wakeError) {
+        const status = Number(wakeError && wakeError.status || 503);
+        throw Object.assign(new Error('Noise service is unreachable after a bounded wake attempt: ' + String(wakeError && wakeError.message || e && e.message || 'network error')), { status, cause: wakeError || e });
+      }
+    }
     let j = null; try { j = await r.json(); } catch (e) {}
+    if (r.status === 404) throw Object.assign(new Error('Noise API route ' + path + ' was not found (HTTP 404). The remote Space is incompatible; use the local simulator or update the Space.'), { status: 404 });
+    if (!r.ok) throw Object.assign(new Error((j && (j.detalle || j.error)) || ('Noise API HTTP ' + r.status)), { status: r.status, response: j });
     if (!j) throw new Error(t('netfail') + ' (' + r.status + ')');
     return j;
   }
@@ -296,7 +307,21 @@
   const tvd = (a, b) => { const na = Object.values(a).reduce((x, y) => x + y, 0), nb = Object.values(b).reduce((x, y) => x + y, 0); let s = 0; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { s += Math.abs((a[k] || 0) / na - (b[k] || 0) / nb); }); return s / 2; };
   const ENG_NAME = { 'qcol-browser': 'QuOLab Nexus', 'mqt-yaqs': 'MQT YAQS', 'qiskit-aer': 'Qiskit Aer' }, ENG_ROLE = { 'qcol-browser': 'instant', 'mqt-yaqs': 'refEngine', 'qiskit-aer': 'validator' };
   const BROWSER = 'qcol-browser';
-  const runAny = o => o.engine === BROWSER ? simulateBrowser(o.qasm, o.noise, o.shots, o.seed, o.extra) : run(o);
+  const runAny = o => {
+    if (o.engine === BROWSER) return simulateBrowser(o.qasm, o.noise, o.shots, o.seed, o.extra);
+    return run(o).catch(async error => {
+      // A missing remote route or unavailable Space must never disable the local simulator.
+      const status = Number(error && error.status || 0);
+      const unavailable = status === 404 || status === 408 || status === 429 || status >= 500 ||
+        (error && error.name === 'TypeError') || /failed to fetch|network|timed out|aborted/i.test(String(error && error.message || ''));
+      // Preserve input/scientific validation failures (400/413/422) for the user to correct.
+      if (!unavailable) throw error;
+      const local = await simulateBrowser(o.qasm, o.noise, o.shots, o.seed, o.extra);
+      local.warnings = (local.warnings || []).concat('Remote noise service unavailable (' + (status || 'network') + '); this result was computed locally in the browser.');
+      local.fallbackFrom = o.engine;
+      return local;
+    });
+  };
   const engName = e => ENG_NAME[e] || e;
 
   // ───────── Preconfiguraciones (órdenes de magnitud típicos; NO calibración en vivo) ─────────

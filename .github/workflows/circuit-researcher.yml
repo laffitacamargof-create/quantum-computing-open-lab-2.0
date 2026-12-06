@@ -1,0 +1,33 @@
+name: Circuit Researcher validation
+on:
+  push:
+    branches: [main, 'feature/**']
+    paths:
+      - 'quolab-nexus-*.html'
+      - 'index.html'
+      - 'circuit-researcher.core.test.cjs'
+      - 'tests/circuit-researcher.integration.test.cjs'
+      - '.github/workflows/circuit-researcher.yml'
+  pull_request:
+    paths:
+      - 'quolab-nexus-circuit-researcher.html'
+      - 'quolab-nexus-quantum-notebook.html'
+      - 'quolab-nexus-architect.html'
+      - 'index.html'
+      - 'circuit-researcher.core.test.cjs'
+      - 'tests/circuit-researcher.integration.test.cjs'
+      - '.github/workflows/circuit-researcher.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Quantum state evolution regression tests
+        run: node circuit-researcher.core.test.cjs
+      - name: Ecosystem integration and JavaScript syntax checks
+        run: node tests/circuit-researcher.integration.test.cjs
+      - name: Acknowledged cross-tool handoff regression tests
+        run: node tests/nexus-researcher-handoff.test.cjs
